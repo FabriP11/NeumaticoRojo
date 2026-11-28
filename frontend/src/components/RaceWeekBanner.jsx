@@ -32,6 +32,19 @@ const TIPOS_RESULTADO = {
   Carrera: "carrera",
 };
 
+// Duración orientativa (en minutos) de cada sesión. La publicación real depende de la API.
+const MINUTOS_ESTIMADOS_SESION = {
+  FirstPractice: 60,
+  SecondPractice: 60,
+  ThirdPractice: 60,
+  SprintQualifying: 45,
+  SprintShootout: 45,
+  Qualifying: 60,
+  Sprint: 45,
+  Carrera: 120,
+};
+const MARGEN_PUBLICACION_PRACTICAS = 5 * MINUTO;
+
 // Convertir las fechas y horas UTC de la API
 function crearFechaUTC(fecha, hora) {
   if (!fecha || !hora) return null;
@@ -382,32 +395,49 @@ function RaceWeekBanner({ onEstadoSemana }) {
     meta: META_PUBLICA,
   });
 
+  // Comprobar FP1/FP2/FP3 y clasificación sprint solo desde 5 minutos
+  // después de su finalización prevista. Evita consultar antes de tiempo.
   const tiposPractica = ["FirstPractice", "SecondPractice", "ThirdPractice", "SprintQualifying", "SprintShootout"];
-  const momentosPractica = carrera
+  const practicasProgramadas = carrera
     ? obtenerSesiones(carrera)
         .filter((sesion) => tiposPractica.includes(sesion.id) && sesion.inicio)
-        .map((sesion) => sesion.inicio.getTime() + 105 * MINUTO)
+        .map((sesion) => ({
+          tipo: TIPOS_RESULTADO[sesion.id],
+          consultarDesde:
+            sesion.inicio.getTime() +
+            MINUTOS_ESTIMADOS_SESION[sesion.id] * MINUTO +
+            MARGEN_PUBLICACION_PRACTICAS,
+        }))
     : [];
-  const inicioConsultaPracticas = momentosPractica.length ? Math.min(...momentosPractica) : null;
-  const practicasEsperadas = [...new Set(
-    obtenerSesiones(carrera || {})
-      .filter((sesion) => tiposPractica.includes(sesion.id))
-      .map((sesion) => TIPOS_RESULTADO[sesion.id])
-      .filter(Boolean),
+  // Cada vez que termina otra práctica, cambia la etapa de consulta y se
+  // solicita una actualización inmediatamente, aunque la anterior esté en caché.
+  const practicasHabilitadas = [...new Set(
+    practicasProgramadas
+      .filter((sesion) => ahora >= sesion.consultarDesde)
+      .map((sesion) => sesion.tipo),
   )];
+  const practicasEsperadas = [...new Set(practicasProgramadas.map((sesion) => sesion.tipo))];
   const consultaPracticas = useQuery({
-    queryKey: ["publico", "resumen-practicas", temporadaCarrera, fechaGP],
-    enabled: Boolean(fechaGP && carrera && inicioConsultaPracticas !== null && ahora >= inicioConsultaPracticas),
+    queryKey: ["publico", "resumen-practicas", temporadaCarrera, fechaGP, practicasHabilitadas.length],
+    enabled: Boolean(fechaGP && carrera && practicasHabilitadas.length > 0),
     queryFn: async ({ signal }) => {
       const respuesta = await fetch(`/api/resumen-practicas?temporada=${temporadaCarrera}&fecha=${fechaGP}`, { signal });
       if (!respuesta.ok) throw new Error("No se pudieron consultar las prácticas");
       return respuesta.json();
     },
+    // Mostrar los resultados ya publicados mientras llega la nueva etapa.
+    placeholderData: (anterior) => anterior,
     staleTime: (consulta) =>
       consolidado && resumenCompleto(consulta.state.data, practicasEsperadas)
         ? Infinity
         : consolidado ? 12 * HORA : 2 * MINUTO,
-    refetchInterval: consolidado ? false : 2 * MINUTO,
+    // Reintentar cada 2 min mientras falte un resultado de las prácticas
+    // ya finalizadas. Cuando estén todas publicadas, parar hasta la próxima.
+    refetchInterval: (consulta) =>
+      !consolidado && practicasHabilitadas.some((tipo) =>
+        !Array.isArray(consulta.state.data?.resultados?.[tipo]) ||
+        consulta.state.data.resultados[tipo].length === 0,
+      ) ? 2 * MINUTO : false,
     meta: META_PUBLICA,
   });
 
@@ -480,18 +510,6 @@ function RaceWeekBanner({ onEstadoSemana }) {
   const pais = carrera.Circuit?.Location?.country;
   const codigoBandera = BANDERAS[pais];
 
-  // Duraciones ORIENTATIVAS: solo identifican visualmente una sesión posiblemente en curso.
-  // No representan telemetría ni confirmación de actividad en directo.
-  const minutosEstimados = {
-    FirstPractice: 60,
-    SecondPractice: 60,
-    ThirdPractice: 60,
-    SprintQualifying: 45,
-    SprintShootout: 45,
-    Qualifying: 60,
-    Sprint: 45,
-    Carrera: 120,
-  };
 
   return (
     <section
@@ -732,7 +750,7 @@ function RaceWeekBanner({ onEstadoSemana }) {
                   yaComenzo &&
                   ahora <
                     sesion.inicio.getTime() +
-                      (minutosEstimados[sesion.id] || 60) * 60 * 1000,
+                      (MINUTOS_ESTIMADOS_SESION[sesion.id] || 60) * 60 * 1000,
                 );
 
                 return (
