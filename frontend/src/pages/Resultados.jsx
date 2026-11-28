@@ -1,13 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  DIA,
-  MINUTO,
-  META_PUBLICA,
-  esGPConsolidado,
-  esTemporadaHistorica,
-  vigenciaCalendario,
-} from "../utils/cachePublica";
+import { DIA, MINUTO, META_PUBLICA, esGPConsolidado, esTemporadaHistorica, vigenciaCalendario } from "../utils/cachePublica";
 import { motion, useReducedMotion } from "motion/react";
 import { Link, useSearchParams } from "react-router";
 import {
@@ -128,8 +121,8 @@ function BanderaFondoGP({ archivo }) {
         setLista(false);
         setIndice((actual) => actual + 1);
       }}
-      className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.06] object-cover saturate-75 blur-[1px] transition-opacity duration-300 dark:scale-100 dark:blur-none ${
-        lista ? "opacity-85 dark:opacity-45" : "opacity-0"
+      className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.06] object-cover saturate-75 blur-[1px] transition-opacity duration-300 dark:scale-100 dark:saturate-110 dark:brightness-110 dark:blur-none ${
+        lista ? "opacity-85 dark:opacity-90" : "opacity-0"
       }`}
     />
   );
@@ -142,6 +135,28 @@ function hayPodio(datos, tipo) {
     Array.isArray(datos?.resultados?.[tipo]) &&
     datos.resultados[tipo].length > 0
   );
+}
+
+// Evitar pedir resultados de prácticas antes de que puedan estar publicados.
+// Se asumen 60 min para FP1/FP2/FP3 y 45 min para clasificación sprint,
+// más 5 minutos de margen desde el final previsto de cada sesión.
+function puedeConsultarPracticas(carrera, ahora = Date.now()) {
+  if (!carrera) return false;
+  const sesiones = [
+    [carrera.FirstPractice, 60],
+    [carrera.SecondPractice, 60],
+    [carrera.ThirdPractice, 60],
+    [carrera.SprintQualifying || carrera.SprintShootout, 45],
+  ];
+  const cierres = sesiones.flatMap(([sesion, minutos]) => {
+    if (!sesion?.date || !sesion?.time) return [];
+    const hora = String(sesion.time).trim();
+    const horaUTC = /(?:Z|[+-]\d{2}:\d{2})$/i.test(hora) ? hora : `${hora}Z`;
+    const inicio = Date.parse(`${sesion.date}T${horaUTC}`);
+    return Number.isFinite(inicio) ? [inicio + (minutos + 5) * MINUTO] : [];
+  });
+  // Si el calendario no informa los horarios, conservar el comportamiento anterior.
+  return !cierres.length || ahora >= Math.min(...cierres);
 }
 
 function Resultados() {
@@ -174,13 +189,10 @@ function Resultados() {
   const calendario = useQuery({
     queryKey: ["publico", "carreras", temporada],
     queryFn: async ({ signal }) => {
-      const respuesta = await fetch(`/api/carreras?temporada=${temporada}`, {
-        signal,
-      });
+      const respuesta = await fetch(`/api/carreras?temporada=${temporada}`, { signal });
       if (!respuesta.ok) throw new Error("No se pudo cargar el calendario");
       const resultado = await respuesta.json();
-      if (!Array.isArray(resultado?.carreras))
-        throw new Error("Formato de calendario inválido");
+      if (!Array.isArray(resultado?.carreras)) throw new Error("Formato de calendario inválido");
       return resultado;
     },
     staleTime: vigenciaCalendario(temporada),
@@ -188,13 +200,8 @@ function Resultados() {
   });
   const carreras = calendario.data?.carreras ?? [];
   const cargandoCarreras = !calendario.data && calendario.isPending;
-  const errorCarreras =
-    !calendario.data && calendario.isError
-      ? calendario.error?.message || "No se pudo cargar el calendario"
-      : "";
-  const carreraSeleccionada = carreras.find(
-    (carrera) => String(carrera.round) === ronda,
-  );
+  const errorCarreras = !calendario.data && calendario.isError ? calendario.error?.message || "No se pudo cargar el calendario" : "";
+  const carreraSeleccionada = carreras.find((carrera) => String(carrera.round) === ronda);
   const paisGP = carreraSeleccionada?.Circuit?.Location?.country;
   const banderaGP = archivoBanderaPais(paisGP);
   const consolidado = esGPConsolidado(carreraSeleccionada);
@@ -208,38 +215,23 @@ function Resultados() {
     queryFn: async ({ signal }) => {
       const obtenerResumen = async (url) => {
         const respuesta = await fetch(url, { signal });
-        if (!respuesta.ok)
-          throw new Error(`Error comprobando resultados (${respuesta.status})`);
+        if (!respuesta.ok) throw new Error(`Error comprobando resultados (${respuesta.status})`);
         return respuesta.json();
       };
       const consultas = [
-        obtenerResumen(
-          `/api/resumen-sesiones?temporada=${temporada}&ronda=${ronda}`,
-        ),
-        Number(temporada) >= 2023
-          ? obtenerResumen(
-              `/api/resumen-practicas?temporada=${temporada}&fecha=${carreraSeleccionada.date}`,
-            )
+        obtenerResumen(`/api/resumen-sesiones?temporada=${temporada}&ronda=${ronda}`),
+        Number(temporada) >= 2023 && puedeConsultarPracticas(carreraSeleccionada)
+          ? obtenerResumen(`/api/resumen-practicas?temporada=${temporada}&fecha=${carreraSeleccionada.date}`)
           : Promise.resolve(null),
       ];
       const [sesiones, practicas] = await Promise.allSettled(consultas);
       const estado = (respuesta, tipo) =>
-        respuesta.status === "rejected"
-          ? "error"
-          : hayPodio(respuesta.value, tipo)
-            ? "disponible"
-            : "pendiente";
+        respuesta.status === "rejected" ? "error" : hayPodio(respuesta.value, tipo) ? "disponible" : "pendiente";
       return {
-        fp1:
-          Number(temporada) < 2023 ? "sin_cobertura" : estado(practicas, "fp1"),
-        fp2:
-          Number(temporada) < 2023 ? "sin_cobertura" : estado(practicas, "fp2"),
-        fp3:
-          Number(temporada) < 2023 ? "sin_cobertura" : estado(practicas, "fp3"),
-        clasificacion_sprint:
-          Number(temporada) < 2023
-            ? "sin_cobertura"
-            : estado(practicas, "clasificacion_sprint"),
+        fp1: Number(temporada) < 2023 ? "sin_cobertura" : estado(practicas, "fp1"),
+        fp2: Number(temporada) < 2023 ? "sin_cobertura" : estado(practicas, "fp2"),
+        fp3: Number(temporada) < 2023 ? "sin_cobertura" : estado(practicas, "fp3"),
+        clasificacion_sprint: Number(temporada) < 2023 ? "sin_cobertura" : estado(practicas, "clasificacion_sprint"),
         clasificacion: estado(sesiones, "clasificacion"),
         sprint: estado(sesiones, "sprint"),
         carrera: estado(sesiones, "carrera"),
@@ -251,9 +243,7 @@ function Resultados() {
       const publicados = consulta.state.data;
       const esenciales = ["clasificacion", "carrera"];
       if (carreraSeleccionada?.Sprint) esenciales.push("sprint");
-      const completo = esenciales.every(
-        (tipo) => publicados?.[tipo] === "disponible",
-      );
+      const completo = esenciales.every((tipo) => publicados?.[tipo] === "disponible");
       if (completo && (temporadaHistorica || consolidado)) return Infinity;
       return temporadaHistorica ? DIA : 2 * MINUTO;
     },
@@ -265,29 +255,25 @@ function Resultados() {
 
   // Cada sesión publicada se guarda por temporada, ronda y tipo de sesión.
   // También ocurre con las rondas pasadas de 2026, no solo con 2020-2025.
-  const disponibles =
-    disponibilidadLista && estadosSesion[tipoSesion] === "disponible";
+  const disponibles = disponibilidadLista && estadosSesion[tipoSesion] === "disponible";
   const resultados = useQuery({
     queryKey: ["publico", "resultados", temporada, ronda, tipoSesion],
     enabled: disponibles,
     queryFn: async ({ signal }) => {
-      const url =
-        tipoSesion === "carrera"
-          ? `/api/resultados?temporada=${temporada}&ronda=${ronda}`
-          : esPractica
-            ? `/api/resultados-practica?temporada=${temporada}&ronda=${ronda}&tipo=${tipoSesion}`
-            : `/api/resultados-sesion?temporada=${temporada}&ronda=${ronda}&tipo=${tipoSesion}`;
+      const url = tipoSesion === "carrera"
+        ? `/api/resultados?temporada=${temporada}&ronda=${ronda}`
+        : esPractica
+          ? `/api/resultados-practica?temporada=${temporada}&ronda=${ronda}&tipo=${tipoSesion}`
+          : `/api/resultados-sesion?temporada=${temporada}&ronda=${ronda}&tipo=${tipoSesion}`;
       const respuesta = await fetch(url, { signal });
       if (respuesta.status === 404) {
         const error = new Error("No hay resultados disponibles de esta sesión");
         error.status = 404;
         throw error;
       }
-      if (!respuesta.ok)
-        throw new Error("No se pudieron cargar los resultados");
+      if (!respuesta.ok) throw new Error("No se pudieron cargar los resultados");
       const resultado = await respuesta.json();
-      if (!Array.isArray(resultado?.resultados))
-        throw new Error("Formato de resultados inválido");
+      if (!Array.isArray(resultado?.resultados)) throw new Error("Formato de resultados inválido");
       return resultado;
     },
     staleTime: temporadaHistorica || consolidado ? Infinity : 5 * MINUTO,
@@ -297,18 +283,13 @@ function Resultados() {
   const datos = resultados.data ?? null;
   const cargandoResultados = disponibles && !datos && resultados.isPending;
   const sinResultados = !datos && resultados.error?.status === 404;
-  const errorResultados =
-    !datos && resultados.isError && !sinResultados
-      ? resultados.error?.message || "No se pudieron cargar los resultados"
-      : "";
+  const errorResultados = !datos && resultados.isError && !sinResultados
+    ? resultados.error?.message || "No se pudieron cargar los resultados"
+    : "";
 
   // CAMBIAR TEMPORADA
   function cambiarTemporada(evento) {
-    setParametros({
-      temporada: evento.target.value,
-      ronda: "1",
-      tipo: "carrera",
-    });
+    setParametros({ temporada: evento.target.value, ronda: "1", tipo: "carrera" });
   }
 
   // 4. CAMBIAR GRAN PREMIO
@@ -350,16 +331,9 @@ function Resultados() {
   };
 
   const estaCargando =
-    cargandoCarreras ||
-    (Boolean(carreraSeleccionada) &&
-      !disponibilidadLista &&
-      disponibilidad.isPending) ||
-    cargandoResultados;
-  const mensajeError =
-    errorCarreras ||
-    (!disponibilidad.data && disponibilidad.isError
-      ? "No se pudo comprobar la disponibilidad de sesiones"
-      : "") ||
+    cargandoCarreras || (Boolean(carreraSeleccionada) && !disponibilidadLista && disponibilidad.isPending) || cargandoResultados;
+  const mensajeError = errorCarreras ||
+    (!disponibilidad.data && disponibilidad.isError ? "No se pudo comprobar la disponibilidad de sesiones" : "") ||
     errorResultados;
 
   const pestanas = [
@@ -558,11 +532,7 @@ function Resultados() {
               <SkeletonFilas cantidad={8} etiqueta="Cargando resultados" />
             </div>
             <div className="hidden dark:block">
-              <SkeletonFilas
-                oscuro
-                cantidad={8}
-                etiqueta="Cargando resultados"
-              />
+              <SkeletonFilas oscuro cantidad={8} etiqueta="Cargando resultados" />
             </div>
           </>
         )}
@@ -625,12 +595,12 @@ function Resultados() {
             >
               {/* GRAN PREMIO: FRANJA PEQUEÑA SOBRE LA TABLA */}
               <section className="relative isolate flex min-h-[104px] items-center overflow-hidden rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm dark:border-white/10 dark:bg-[#1b1c25] sm:min-h-[92px] sm:px-5">
-                {/* Bandera del GP: efecto claro y suave como Calendario; oscuro original en dark. */}
+                {/* Bandera del GP: capa clara suave y, en oscuro, contraste suficiente para ver los colores sin perder la lectura. */}
                 {banderaGP && (
                   <>
                     <BanderaFondoGP key={banderaGP} archivo={banderaGP} />
                     <div
-                      className="pointer-events-none absolute inset-0 bg-white/75 dark:bg-gradient-to-r dark:from-[#11121a]/85 dark:via-[#11121a]/60 dark:to-[#11121a]/80"
+                      className="pointer-events-none absolute inset-0 bg-white/75 dark:bg-gradient-to-r dark:from-[#11121a]/65 dark:via-[#11121a]/38 dark:to-[#11121a]/55"
                       aria-hidden="true"
                     />
                   </>
