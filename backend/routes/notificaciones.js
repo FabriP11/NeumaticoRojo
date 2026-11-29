@@ -18,6 +18,7 @@ const limiteEnlaces = rateLimit({
 router.get('/api/notificaciones/canales', requerirSesion, ctrl.consultarCanales)
 router.put('/api/notificaciones/canales', requerirSesion, ctrl.guardarCanales)
 router.post('/api/notificaciones/telegram/enlace', requerirSesion, limiteEnlaces, ctrl.generarEnlace)
+router.post('/api/notificaciones/correo/prueba', requerirSesion, ctrl.probarCorreo)
 router.post('/api/notificaciones/telegram/prueba', requerirSesion, ctrl.probarTelegram)
 router.delete('/api/notificaciones/telegram', requerirSesion, ctrl.quitarTelegram)
 

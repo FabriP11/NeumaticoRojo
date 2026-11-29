@@ -1,5 +1,6 @@
 const pool = require('../models/db')
 const { crearEnlaceTelegram, desvincularTelegram, enviarMensajeTelegram, habilitado } = require('../services/telegramBot')
+const { enviarCorreoPrueba, destinatarioPermitido } = require('../services/recordatoriosCorreo')
 
 const TIPOS_PERMITIDOS = new Set([
   'fp1',
@@ -170,6 +171,77 @@ const probarTelegram = async (req, res) => {
   }
 }
 
+// Envío de prueba explícito y autenticado, independiente del programador.
+// Nunca aceptamos destinatarios enviados por el navegador.
+const probarCorreo = async (req, res) => {
+  if (!process.env.RESEND_API_KEY) {
+    return res.status(503).json({ mensaje: 'No está configurada la API de Resend en Railway' })
+  }
+
+  try {
+    const [filas] = await pool.execute(
+      `SELECT u.correo, p.correo_activo
+         FROM usuarios u
+         LEFT JOIN preferencias_notificaciones p ON p.id_usuario = u.id_usuario
+        WHERE u.id_usuario = ?`,
+      [req.idUsuario]
+    )
+    const cuenta = filas[0]
+    if (!cuenta) return res.status(401).json({ mensaje: 'Cuenta no encontrada' })
+    if (!cuenta.correo || (cuenta.correo_activo != null && Number(cuenta.correo_activo) === 0)) {
+      return res.status(409).json({ mensaje: 'Activá el correo electrónico en tus canales antes de probar' })
+    }
+    if (!destinatarioPermitido(cuenta.correo)) {
+      return res.status(403).json({ mensaje: 'El remitente de prueba de Resend solo permite enviar al correo autorizado. Configurá tu dominio verificado en RESEND_FROM.' })
+    }
+
+    // Reservar de forma atómica en MySQL: resiste varios procesos o reinicios.
+    await pool.execute(
+      'INSERT IGNORE INTO pruebas_correo (id_usuario) VALUES (?)',
+      [req.idUsuario]
+    )
+    const [reserva] = await pool.execute(
+      `UPDATE pruebas_correo
+          SET intentos_dia = CASE
+                WHEN fecha_utc = UTC_DATE() THEN intentos_dia + 1 ELSE 1 END,
+              fecha_utc = UTC_DATE(),
+              ultimo_intento = UTC_TIMESTAMP(),
+              ultimo_error = NULL
+        WHERE id_usuario = ?
+          AND (ultimo_intento IS NULL OR ultimo_intento <= UTC_TIMESTAMP() - INTERVAL 10 MINUTE)
+          AND (fecha_utc IS NULL OR fecha_utc < UTC_DATE() OR intentos_dia < 3)`,
+      [req.idUsuario]
+    )
+    if (reserva.affectedRows !== 1) {
+      return res.status(429).json({ mensaje: 'Límite de pruebas: máximo 3 al día y al menos 10 minutos entre intentos.' })
+    }
+
+    try {
+      const idResend = await enviarCorreoPrueba({ destinatario: cuenta.correo })
+      await pool.execute(
+        `UPDATE pruebas_correo
+            SET ultimo_envio = UTC_TIMESTAMP(), ultimo_error = NULL
+          WHERE id_usuario = ?`,
+        [req.idUsuario]
+      )
+      // El ID sólo se registra en backend; no exponemos datos internos al navegador.
+      console.log(`Correo de prueba: Resend aceptó envío para usuario ${req.idUsuario} (${idResend})`)
+      res.set('Cache-Control', 'no-store')
+      return res.json({ mensaje: 'Resend aceptó el envío. Revisá tu bandeja y el panel Resend → Emails.' })
+    } catch (error) {
+      await pool.execute(
+        'UPDATE pruebas_correo SET ultimo_error = ? WHERE id_usuario = ?',
+        [String(error.message).slice(0, 400), req.idUsuario]
+      )
+      console.error(`Correo de prueba: error para usuario ${req.idUsuario}:`, error.message)
+      return res.status(502).json({ mensaje: 'Resend rechazó el correo de prueba. Revisá Railway → Deploy Logs para ver el motivo.' })
+    }
+  } catch (error) {
+    console.error('Correo de prueba: error interno:', error.message)
+    return res.status(500).json({ mensaje: 'No se pudo procesar la prueba de correo. Verificá la migración SQL.' })
+  }
+}
+
 const quitarTelegram = async (req, res) => {
   try {
     await desvincularTelegram(req.idUsuario)
@@ -182,5 +254,5 @@ const quitarTelegram = async (req, res) => {
 
 module.exports = {
   consultarPreferencias, guardarPreferencias,
-  consultarCanales, guardarCanales, generarEnlace, probarTelegram, quitarTelegram
+  consultarCanales, guardarCanales, generarEnlace, probarTelegram, quitarTelegram, probarCorreo
 }

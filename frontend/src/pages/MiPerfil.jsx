@@ -57,6 +57,7 @@ function MiPerfil() {
   const [enlaceTelegram, setEnlaceTelegram] = useState("");
   const [gestionandoTelegram, setGestionandoTelegram] = useState(false);
   const [probandoTelegram, setProbandoTelegram] = useState(false);
+  const [probandoCorreo, setProbandoCorreo] = useState(false);
   const [errorTelegram, setErrorTelegram] = useState("");
 
   async function actualizarCanales() {
@@ -156,6 +157,27 @@ function MiPerfil() {
       toast.error(error.message);
     } finally {
       setProbandoTelegram(false);
+    }
+  }
+
+  // Comprueba el remitente verificado sin esperar al siguiente Gran Premio.
+  async function probarCorreoElectronico() {
+    if (probandoCorreo) return;
+    setProbandoCorreo(true);
+    setErrorTelegram("");
+    try {
+      const respuesta = await fetchConSesion("/api/notificaciones/correo/prueba", {
+        method: "POST",
+        credentials: "include",
+      });
+      const datos = await respuesta.json();
+      if (!respuesta.ok) throw new Error(datos.mensaje || "No se pudo enviar el correo de prueba");
+      toast.success(datos.mensaje || "Resend aceptó el correo de prueba");
+    } catch (error) {
+      setErrorTelegram(error.message);
+      toast.error(error.message);
+    } finally {
+      setProbandoCorreo(false);
     }
   }
 
@@ -1009,6 +1031,16 @@ function MiPerfil() {
                   {guardandoCanales ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   Guardar canales
                 </button>
+                <button
+                  type="button"
+                  onClick={probarCorreoElectronico}
+                  disabled={probandoCorreo || !canales.correo}
+                  title={!canales.correo ? "Primero activá el correo y guardá los canales" : "Enviar un correo al email de tu cuenta"}
+                  className="inline-flex items-center gap-2 rounded-xl border border-red-300 px-4 py-2.5 text-sm font-bold text-[#b91c1c] transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/40 dark:text-[#ff8b86] dark:hover:bg-red-500/10"
+                >
+                  {probandoCorreo ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                  {probandoCorreo ? "Enviando correo..." : "Enviar correo de prueba"}
+                </button>
                 {!canales.vinculado && canales.bot_disponible && (
                   <button type="button" onClick={crearEnlaceTelegram} disabled={gestionandoTelegram}
                     className="rounded-xl border border-[#229ed9]/40 px-4 py-2.5 text-sm font-bold text-[#177cb3] hover:bg-[#229ed9]/10 disabled:opacity-50 dark:text-[#7ad1ff]">
@@ -1043,6 +1075,9 @@ function MiPerfil() {
                   </a>
                 </div>
               )}
+              <p className="text-xs text-slate-600 dark:text-gray-400">
+                La prueba se envía a tu correo registrado. Máximo 3 intentos diarios, con 10 minutos entre intentos.
+              </p>
               {!canales.bot_disponible && (
                 <p className="text-xs text-amber-700 dark:text-amber-300">
                   El bot todavía no está configurado en Railway.

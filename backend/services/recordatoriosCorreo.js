@@ -124,4 +124,27 @@ function destinatarioPermitido (destinatario) {
   return Boolean(correoPrueba) && destinatario.toLowerCase() === correoPrueba
 }
 
-module.exports = { prepararMensaje, enviarCorreo, destinatarioPermitido }
+// Prueba manual: mensaje propio, sin simular un horario de Formula 1.
+async function enviarCorreoPrueba ({ destinatario }) {
+  if (!process.env.RESEND_API_KEY) throw new Error('Falta RESEND_API_KEY')
+  const remitente = process.env.RESEND_FROM || 'Neumático Rojo <onboarding@resend.dev>'
+  const { Resend } = require('resend')
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const { data, error } = await resend.emails.send({
+    from: remitente,
+    to: [destinatario],
+    subject: 'Prueba de correo - Neumático Rojo',
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;background:#15151d;color:#fff;max-width:520px;margin:auto;padding:28px;border-top:4px solid #e10600;border-radius:12px">
+      <h1 style="font-size:24px;margin:0">NEUMÁTICO <span style="color:#e10600">ROJO</span></h1>
+      <p style="color:#cbd0da;line-height:1.7">Esta es una prueba de envío desde tu cuenta de Neumático Rojo.</p>
+      <p style="color:#cbd0da;line-height:1.7">Si recibiste este mensaje, la integración de correo está funcionando.</p>
+      <p style="font-size:12px;color:#9299a5">No es un aviso de carrera. No necesitás responder.</p>
+    </div>`,
+    text: 'Neumático Rojo: este es un mensaje de prueba. Si lo recibiste, el envío de correo funciona. No necesitás responder.'
+  })
+  if (error) throw new Error(error.message || 'Resend rechazó el envío de prueba')
+  if (!data?.id) throw new Error('Resend no devolvió id del mensaje de prueba')
+  return data.id
+}
+
+module.exports = { prepararMensaje, enviarCorreo, destinatarioPermitido, enviarCorreoPrueba }
