@@ -5,7 +5,11 @@ const { origenFrontend } = require('../config')
 
 // El navegador envía Origin en las solicitudes que cambian el estado.
 // Si no existe, Referer puede servir como comprobación secundaria.
-const origenPermitido = new URL(origenFrontend).origin
+const origenesPermitidos = new Set(
+  [origenFrontend, process.env.FRONTEND_URL_ADICIONAL]
+    .filter(Boolean)
+    .map(url => new URL(url).origin)
+)
 const metodosSeguros = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 function verificarOrigen (req, res, next) {
@@ -17,10 +21,11 @@ function verificarOrigen (req, res, next) {
   // Si el navegador aporta Origin, no recurrimos a Referer para
   // evitar que un Origin explícitamente rechazado sea ignorado.
   if (origin) {
-    if (origin === origenPermitido) return next()
+    if (origenesPermitidos.has(origin)) return next()
   } else if (referer) {
     try {
-      if (new URL(referer).origin === origenPermitido) return next()
+      if (new URL(referer).origenesPermitidos.has(new URL(referer).origin))
+        return next()
     } catch (_) {
       // Referer malformado: bloquear.
     }
