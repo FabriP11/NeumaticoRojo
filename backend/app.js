@@ -32,6 +32,28 @@ app.use(
   })
 )
 
+// CSP en modo observación: informa problemas sin bloquear recursos.
+app.use(
+  helmet.contentSecurityPolicy({
+    useDefaults: false,
+    reportOnly: true,
+    directives: {
+      defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      objectSrc: ["'none'"],
+      scriptSrc: ["'self'"],
+      scriptSrcAttr: ["'none'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://flagcdn.com'],
+      connectSrc: ["'self'"],
+      mediaSrc: ["'self'", 'blob:'],
+      formAction: ["'self'"],
+      frameSrc: ["'none'"]
+    }
+  })
+)
+
 // Railway coloca un proxy delante de Express: necesario para el límite por IP.
 // No utilizar 'true': aceptaría una cadena de cabeceras sin límite de saltos.
 if (process.env.NODE_ENV === 'production') {
