@@ -180,6 +180,10 @@ function App() {
   // Título legible al navegar y al volver con el historial del navegador.
   useEffect(() => {
     document.title = `${nombrePagina(location.pathname)} | Neumático Rojo`;
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      canonical.href = new URL(location.pathname, 'https://neumaticorojo.com').href;
+    }
   }, [location.pathname]);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [headerConSombra, setHeaderConSombra] = useState(false);

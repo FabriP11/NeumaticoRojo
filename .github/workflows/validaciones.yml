@@ -1,0 +1,30 @@
+name: Validaciones Neumático Rojo
+on:
+  push:
+    branches: [beta, main]
+  pull_request:
+    branches: [beta, main]
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Instalo dependencias backend
+        run: npm ci --prefix backend
+      - name: Instalo dependencias frontend
+        run: npm ci --prefix frontend
+      - name: Pruebas backend
+        run: npm test --prefix backend
+      - name: Lint frontend
+        run: npm run lint --prefix frontend
+      - name: Compilación frontend
+        run: npm run build --prefix frontend

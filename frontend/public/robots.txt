@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /mi-perfil
+Disallow: /registro
+Disallow: /login
+Sitemap: https://neumaticorojo.com/sitemap.xml

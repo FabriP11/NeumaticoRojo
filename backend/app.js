@@ -73,6 +73,7 @@ app.use(cors({ origin: origenesPermitidos, credentials: true }))
 app.use(cookieParser())
 app.use(express.json())
 app.use(verificarOrigen)
+app.use(require('./middlewares/noCachePrivada'))
 
 // En produccion React y Express comparten un unico dominio.
 const esProduccion = process.env.NODE_ENV === 'production'
