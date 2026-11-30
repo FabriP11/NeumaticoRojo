@@ -1,3 +1,4 @@
+const { temporadaActual, temporadaPorDefecto } = require('../config/temporadas')
 // NeumaticoRojo — controlador resultados.
 const consultarJolpica = require('../services/jolpicaCache')
 const consultarOpenF1 = require('../services/openF1')
@@ -5,7 +6,7 @@ const consultarOpenF1 = require('../services/openF1')
 const obtenerResultados = async (req, res) => {
   try {
     // Obtener temporada y ronda seleccionadas
-    const temporada = req.query.temporada || '2026'
+    const temporada = req.query.temporada || temporadaPorDefecto()
     const ronda = req.query.ronda || '1'
 
     // Validar los parámetros
@@ -66,7 +67,7 @@ const obtenerResultados = async (req, res) => {
 
 const obtenerResultadosSesion = async (req, res) => {
   try {
-    const temporada = req.query.temporada || '2026'
+    const temporada = req.query.temporada || temporadaPorDefecto()
     const ronda = req.query.ronda || '1'
     const tipo = req.query.tipo || 'clasificacion'
 
@@ -170,7 +171,7 @@ async function consultarSesionesTemporada(temporada) {
     const sesiones = await consultarOpenF1(`sessions?year=${temporada}`)
     if (!Array.isArray(sesiones)) throw new Error('Formato de sesiones inválido')
 
-    const historica = temporada < new Date().getUTCFullYear()
+    const historica = temporada < temporadaActual()
     cacheSesionesPorTemporada.set(temporada, {
       sesiones,
       expira: Date.now() + (historica ? 24 * 60 * 60 * 1000 : 30 * 60 * 1000)
@@ -203,7 +204,7 @@ function diferenciaPiloto(diferencia) {
 }
 
 const obtenerResultadosPractica = async (req, res) => {
-  const temporada = String(req.query.temporada || '2026')
+  const temporada = String(req.query.temporada || temporadaPorDefecto())
   const ronda = String(req.query.ronda || '1')
   const tipo = String(req.query.tipo || '')
 
@@ -314,7 +315,7 @@ const obtenerResultadosPractica = async (req, res) => {
       resultados
     }
 
-    const historica = Number(temporada) < new Date().getUTCFullYear()
+    const historica = Number(temporada) < temporadaActual()
     cacheResultadosPractica.set(claveCache, {
       datos,
       expira: Date.now() + (historica ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000)

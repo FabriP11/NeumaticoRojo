@@ -1,3 +1,4 @@
+import { temporadaSeleccionada } from "../utils/temporadas";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
@@ -292,7 +293,7 @@ function PilotoDetalle() {
   const reducirMovimiento = useReducedMotion();
   const { id } = useParams();
   const [searchParams] = useSearchParams();
-  const temporada = searchParams.get("temporada") || "2026";
+  const temporada = temporadaSeleccionada(searchParams.get("temporada"));
 
   const location = useLocation();
   const volverA = location.state?.volverA;

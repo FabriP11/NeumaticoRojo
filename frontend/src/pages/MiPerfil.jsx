@@ -1,3 +1,4 @@
+import { TEMPORADA_ACTUAL } from "../utils/temporadas";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Link } from "react-router";
@@ -37,6 +38,7 @@ function MiPerfil() {
 
   const [pilotos, setPilotos] = useState([]);
   const [escuderias, setEscuderias] = useState([]);
+  const [temporadaFavoritos, setTemporadaFavoritos] = useState(TEMPORADA_ACTUAL);
   const [pilotoSeleccionado, setPilotoSeleccionado] = useState("");
   const [escuderiaSeleccionada, setEscuderiaSeleccionada] = useState("");
   const [cargandoDatos, setCargandoDatos] = useState(true);
@@ -251,6 +253,7 @@ function MiPerfil() {
 
         if (controller.signal.aborted) return;
 
+        setTemporadaFavoritos(String(opciones.temporada ?? TEMPORADA_ACTUAL));
         setPilotos(opciones.pilotos);
         setEscuderias(opciones.escuderias);
         setAvatarSeleccionado(cuenta.usuario.id_piloto_avatar || "");
@@ -559,7 +562,7 @@ function MiPerfil() {
           </h2>
 
           <p className="mt-2 text-sm text-slate-500 dark:text-gray-400">
-            Seleccioná un piloto de 2026 y guardá los cambios.
+            Seleccioná un piloto disponible y guardá los cambios.
           </p>
 
           {!cargandoDatos && !errorCarga && (
@@ -730,7 +733,7 @@ function MiPerfil() {
                 </h3>
                 {pilotoFavorito ? (
                   <Link
-                    to={`/pilotos/${pilotoFavorito.id_piloto}?temporada=2026`}
+                    to={`/pilotos/${pilotoFavorito.id_piloto}?temporada=${temporadaFavoritos}`}
                     className="mt-auto inline-flex w-fit items-center gap-1.5 pt-4 text-xs font-bold text-[#bc2420] no-underline transition-colors hover:text-[#e10600] dark:text-[#ff9893] dark:hover:text-white"
                   >
                     Ver perfil del piloto
@@ -784,7 +787,7 @@ function MiPerfil() {
                 </h3>
                 {escuderiaFavorita ? (
                   <Link
-                    to={`/escuderias/${escuderiaFavorita.id_escuderia}?temporada=2026`}
+                    to={`/escuderias/${escuderiaFavorita.id_escuderia}?temporada=${temporadaFavoritos}`}
                     className="mt-auto inline-flex w-fit items-center gap-1.5 pt-4 text-xs font-bold text-[#bc2420] no-underline transition-colors hover:text-[#e10600] dark:text-[#ff9893] dark:hover:text-white"
                   >
                     Ver perfil de escudería

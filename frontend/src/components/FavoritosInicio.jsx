@@ -1,3 +1,4 @@
+import { TEMPORADA_ACTUAL } from "../utils/temporadas";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { motion, useReducedMotion } from "motion/react";
@@ -17,7 +18,6 @@ import FondoTarjetaInicio from "./FondoTarjetaInicio";
 import NumeroAnimado from "./NumeroAnimado";
 import { SkeletonTarjetas } from "./Skeletons";
 
-const TEMPORADA = "2026";
 
 function FavoritosInicio() {
   const { usuario, comprobandoSesion } = useAuth();
@@ -42,7 +42,7 @@ function FavoritosInicio() {
     async function obtenerFavoritos() {
       try {
         const respuesta = await fetchConSesion(
-          `/api/resumen-favoritos?temporada=${TEMPORADA}`,
+          "/api/resumen-favoritos",
           { credentials: "include", signal: controller.signal },
         );
 
@@ -95,6 +95,7 @@ function FavoritosInicio() {
     return null;
   }
 
+  const temporada = String(datos?.temporada ?? TEMPORADA_ACTUAL);
   const piloto = datos?.piloto;
   const escuderia = datos?.escuderia;
 
@@ -141,7 +142,7 @@ function FavoritosInicio() {
           </h2>
 
           <p className="mt-2 font-nav text-sm text-slate-600 dark:text-[#adb3c0]">
-            Seguimiento personalizado · Temporada {TEMPORADA}
+            Seguimiento personalizado · Temporada {temporada}
           </p>
         </div>
 
@@ -250,12 +251,12 @@ function FavoritosInicio() {
 
                   {piloto.posicion == null && (
                     <p className="mt-3 font-nav text-xs text-slate-600 dark:text-white/70">
-                      Sin clasificación disponible en {TEMPORADA}.
+                      Sin clasificación disponible en {temporada}.
                     </p>
                   )}
 
                   <Link
-                    to={`/pilotos/${piloto.id}?temporada=${TEMPORADA}`}
+                    to={`/pilotos/${piloto.id}?temporada=${temporada}`}
                     className={claseEnlace}
                   >
                     Ver perfil del piloto
@@ -336,12 +337,12 @@ function FavoritosInicio() {
 
                   {escuderia.posicion == null && (
                     <p className="mt-3 font-nav text-xs text-slate-600 dark:text-white/70">
-                      Sin clasificación disponible en {TEMPORADA}.
+                      Sin clasificación disponible en {temporada}.
                     </p>
                   )}
 
                   <Link
-                    to={`/escuderias/${escuderia.id}?temporada=${TEMPORADA}`}
+                    to={`/escuderias/${escuderia.id}?temporada=${temporada}`}
                     className={claseEnlace}
                   >
                     Ver perfil de escudería

@@ -1,3 +1,4 @@
+const { temporadaPorDefecto } = require('../config/temporadas')
 // NeumaticoRojo — controlador escuderias.
 const consultarJolpica = require('../services/jolpicaCache')
 
@@ -7,7 +8,7 @@ const obtenerEscuderia = async (req, res) => {
     const id = req.params.id
 
     // Obtener la temporada seleccionada
-    const temporada = req.query.temporada || '2026'
+    const temporada = req.query.temporada || temporadaPorDefecto()
 
     // Validar identificador
     if (!/^[a-z0-9_]+$/i.test(id)) {

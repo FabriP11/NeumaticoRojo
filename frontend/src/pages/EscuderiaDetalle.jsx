@@ -1,3 +1,4 @@
+import { TEMPORADAS, temporadaSeleccionada } from "../utils/temporadas";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Link, useParams, useSearchParams } from "react-router";
@@ -253,7 +254,7 @@ function EscuderiaDetalle() {
   const reducirMovimiento = useReducedMotion();
   const { id } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const temporada = searchParams.get("temporada") || "2026";
+  const temporada = temporadaSeleccionada(searchParams.get("temporada"));
 
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -456,7 +457,7 @@ function EscuderiaDetalle() {
                     }
                     className="w-full appearance-none rounded-lg border border-white/20 bg-[#232530] px-3 py-2 pr-9 font-nav text-sm font-bold text-white outline-none focus:border-white/60"
                   >
-                    {[2026, 2025, 2024, 2023, 2022, 2021, 2020].map((anio) => (
+                    {TEMPORADAS.map((anio) => (
                       <option key={anio} value={anio}>
                         Temporada {anio}
                       </option>

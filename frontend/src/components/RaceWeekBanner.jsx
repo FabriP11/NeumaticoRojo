@@ -7,6 +7,7 @@ import {
   esGPConsolidado,
   vigenciaCalendario,
 } from "../utils/cachePublica";
+import { TEMPORADA_ACTUAL } from "../utils/temporadas";
 import { obtenerImagenCircuito } from "../utils/imagenesCircuitos";
 import { Link } from "react-router";
 import { obtenerColorEscuderia } from "../utils/coloresF1";
@@ -248,16 +249,16 @@ function RaceWeekBanner({ onEstadoSemana }) {
 
   // Misma consulta compartida con Calendario y Resultados.
   const calendario = useQuery({
-    queryKey: ["publico", "carreras", "2026"],
+    queryKey: ["publico", "carreras", TEMPORADA_ACTUAL],
     queryFn: async ({ signal }) => {
-      const respuesta = await fetch("/api/carreras?temporada=2026", { signal });
+      const respuesta = await fetch(`/api/carreras?temporada=${TEMPORADA_ACTUAL}`, { signal });
       if (!respuesta.ok) throw new Error("No se pudo consultar el calendario");
       const datos = await respuesta.json();
       if (!Array.isArray(datos?.carreras))
         throw new Error("Formato de calendario incorrecto");
       return datos;
     },
-    staleTime: vigenciaCalendario("2026"),
+    staleTime: vigenciaCalendario(TEMPORADA_ACTUAL),
     meta: META_PUBLICA,
   });
   const carreras = calendario.data?.carreras ?? [];
@@ -361,7 +362,7 @@ function RaceWeekBanner({ onEstadoSemana }) {
   }, [cargando, error, carreras.length, esSemanaCarrera, onEstadoSemana]);
 
   // Datos del Gran Premio seleccionado
-  const temporadaCarrera = carrera?.season || "2026";
+  const temporadaCarrera = carrera?.season || TEMPORADA_ACTUAL;
   const rondaCarrera = carrera?.round;
   const fechaGP = carrera?.date;
 
@@ -379,8 +380,7 @@ function RaceWeekBanner({ onEstadoSemana }) {
   const primeraSesionResultados =
     fechasResultados.length > 0 ? Math.min(...fechasResultados) : null;
 
-  // Los GP consolidados mantienen una caché prolongada,
-  // pero sus resultados se revalidan periódicamente.
+  // Los GP consolidados conservan caché por ronda, pero se revalidan.
   const consolidado = esGPConsolidado(carrera);
   const sesionesEsperadas = [
     "clasificacion",

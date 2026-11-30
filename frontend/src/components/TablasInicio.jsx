@@ -1,3 +1,4 @@
+import { TEMPORADA_ACTUAL } from "../utils/temporadas";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { META_PUBLICA, esTemporadaHistorica } from "../utils/cachePublica";
@@ -18,7 +19,8 @@ import FondoTarjetaInicio from "./FondoTarjetaInicio";
 import NumeroAnimado from "./NumeroAnimado";
 import { SkeletonFilas } from "./Skeletons";
 
-const TEMPORADA = 2026;
+/* La temporada de las tablas sigue el año vigente. */
+const TEMPORADA = Number(TEMPORADA_ACTUAL);
 
 // Logos monocromos con fondo transparente para los avatares de escuderías.
 // Se incluyen los logos incorporados de Alpine y Haas.
@@ -205,7 +207,7 @@ function TablaClasificacion({ titulo, Icono, datos, tipo }) {
                           />
                         )}
 
-                        {/* FOTO DEL PILOTO (SOLO TEMPORADA 2026) */}
+                        {/* Los retratos disponibles corresponden a 2026. */}
                         {esPiloto && (
                           <FotoPiloto
                             idPiloto={elemento.id_piloto}
@@ -305,7 +307,7 @@ function TablasInicio() {
       }
       return resultado;
     },
-    // Mientras transcurra 2026, actualizar ambas tablas cada 5 minutos.
+    // Mientras transcurra la temporada vigente, actualizar ambas tablas cada 5 minutos.
     // Una vez terminada la temporada, conservar la clasificación final.
     staleTime: esTemporadaHistorica(TEMPORADA) ? Infinity : 5 * 60 * 1000,
     meta: META_PUBLICA,

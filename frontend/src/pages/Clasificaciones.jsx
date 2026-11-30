@@ -1,3 +1,4 @@
+import { TEMPORADAS, TEMPORADA_ACTUAL } from "../utils/temporadas";
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
@@ -19,7 +20,6 @@ import FotoPiloto from "../components/FotoPiloto";
 import NumeroAnimado from "../components/NumeroAnimado";
 import { SkeletonFilas } from "../components/Skeletons";
 
-const TEMPORADAS = ["2026", "2025", "2024", "2023", "2022", "2021", "2020"];
 
 // Nacionalidades que devuelve la API de F1 (Jolpica/Ergast).
 // Los códigos ISO permiten mostrar banderas pequeñas y rectangulares.
@@ -193,7 +193,7 @@ const CLASE_CELDA =
 
 function Clasificaciones() {
   const reducirMovimiento = useReducedMotion();
-  const [temporada, setTemporada] = useState("2026");
+  const [temporada, setTemporada] = useState(TEMPORADA_ACTUAL);
   const [tipo, setTipo] = useState("pilotos");
   const esTemporadaActual = !esTemporadaHistorica(temporada);
 

@@ -1,5 +1,11 @@
+const { temporadaActual } = require('../config/temporadas')
 const { sincronizarClasificaciones } = require('./importaciones/clasificaciones')
 const model = require('../models/favoritos')
+
+async function temporadaFavoritosDisponible () {
+  const [filas] = await model.ultimaTemporadaParticipaciones(temporadaActual())
+  return Number(filas[0]?.temporada) || temporadaActual()
+}
 
 // Guardar los favoritos del usuario
 const actualizarFavoritos = async (req, res) => {
@@ -32,36 +38,34 @@ const actualizarFavoritos = async (req, res) => {
       })
     }
 
-    // Obtener únicamente participantes de 2026
+    const temporada = await temporadaFavoritosDisponible()
     const [respuestaPilotos, respuestaEscuderias] = await Promise.all([
-      model.opcionesPilotos(),
-      model.opcionesEscuderias()
+      model.opcionesPilotos(temporada),
+      model.opcionesEscuderias(temporada)
     ])
 
-    const pilotos2026 = respuestaPilotos[0]
-    const escuderias2026 = respuestaEscuderias[0]
+    const pilotos = respuestaPilotos[0]
+    const escuderias = respuestaEscuderias[0]
 
-    // Comprobar que el piloto pertenezca a 2026
     const pilotoValido =
       id_piloto_favorito === null ||
-      pilotos2026.some(piloto => piloto.id_piloto === id_piloto_favorito)
+      pilotos.some(piloto => piloto.id_piloto === id_piloto_favorito)
 
     if (!pilotoValido) {
       return res.status(400).json({
-        mensaje: 'El piloto seleccionado no participa en 2026'
+        mensaje: `El piloto seleccionado no participa en ${temporada}`
       })
     }
 
-    // Comprobar que la escudería pertenezca a 2026
     const escuderiaValida =
       id_escuderia_favorita === null ||
-      escuderias2026.some(
+      escuderias.some(
         escuderia => escuderia.id_escuderia === id_escuderia_favorita
       )
 
     if (!escuderiaValida) {
       return res.status(400).json({
-        mensaje: 'La escudería seleccionada no participa en 2026'
+        mensaje: `La escudería seleccionada no participa en ${temporada}`
       })
     }
 
@@ -99,7 +103,8 @@ const actualizarFavoritos = async (req, res) => {
 // Obtener estadísticas de los favoritos
 const obtenerResumenFavoritos = async (req, res) => {
   try {
-    const temporada = req.query.temporada || '2026'
+    const temporada = req.query.temporada ||
+      String(await temporadaFavoritosDisponible())
 
     if (!/^\d{4}$/.test(temporada)) {
       return res.status(400).json({
@@ -109,7 +114,7 @@ const obtenerResumenFavoritos = async (req, res) => {
 
     // Sincronizar la temporada actual antes de leer posiciones, puntos y victorias.
     // Ante un fallo externo, conservar los datos ya guardados en MySQL.
-    if (temporada === String(new Date().getUTCFullYear())) {
+    if (temporada === String(temporadaActual())) {
       try {
         await sincronizarClasificaciones(temporada)
       } catch (error) {
@@ -181,15 +186,17 @@ const obtenerResumenFavoritos = async (req, res) => {
   }
 }
 
-// Opciones del selector: únicamente temporada 2026
+// Opciones del selector: última temporada con participantes importados
 const opcionesFavoritos = async (req, res) => {
   try {
+    const temporada = await temporadaFavoritosDisponible()
     const [respuestaPilotos, respuestaEscuderias] = await Promise.all([
-      model.opcionesPilotos(),
-      model.opcionesEscuderias()
+      model.opcionesPilotos(temporada),
+      model.opcionesEscuderias(temporada)
     ])
 
     res.json({
+      temporada,
       pilotos: respuestaPilotos[0],
       escuderias: respuestaEscuderias[0]
     })

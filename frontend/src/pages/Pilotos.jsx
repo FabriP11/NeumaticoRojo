@@ -1,3 +1,4 @@
+import { TEMPORADAS, temporadaSeleccionada } from "../utils/temporadas";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Link, useSearchParams } from "react-router";
@@ -16,7 +17,6 @@ import { obtenerColorEscuderia } from "../utils/coloresF1";
 import { obtenerArchivoPiloto } from "../components/FotoPiloto";
 import { SkeletonTarjetas } from "../components/Skeletons";
 
-const TEMPORADAS = ["2026", "2025", "2024", "2023", "2022", "2021", "2020"];
 
 // Misma correspondencia de nacionalidades que usa Clasificaciones.jsx.
 const CODIGOS_NACIONALIDAD = {
@@ -224,10 +224,7 @@ function ImagenPiloto({ idPiloto, nombre, idEquipo, temporada, numero }) {
 function Pilotos() {
   const reducirMovimiento = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
-  const temporadaConsultada = searchParams.get("temporada") || "2026";
-  const temporada = TEMPORADAS.includes(temporadaConsultada)
-    ? temporadaConsultada
-    : "2026";
+  const temporada = temporadaSeleccionada(searchParams.get("temporada"));
 
   const [pilotos, setPilotos] = useState([]);
   const [detallesPilotos, setDetallesPilotos] = useState({});

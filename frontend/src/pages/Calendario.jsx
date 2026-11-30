@@ -1,3 +1,4 @@
+import { TEMPORADAS, TEMPORADA_ACTUAL } from "../utils/temporadas";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { META_PUBLICA, vigenciaCalendario } from "../utils/cachePublica";
@@ -20,7 +21,6 @@ import {
 } from "lucide-react";
 
 const ZONA_ARGENTINA = "America/Argentina/Buenos_Aires";
-const TEMPORADAS = ["2026", "2025", "2024", "2023", "2022", "2021", "2020"];
 
 // Países que devuelve el calendario de F1 (Jolpica/Ergast).
 // Se utilizan códigos ISO para mostrar las banderas circulares.
@@ -169,7 +169,7 @@ const claseMensaje =
 
 function Calendario() {
   const reducirMovimiento = useReducedMotion();
-  const [temporadaSeleccionada, setTemporadaSeleccionada] = useState("2026");
+  const [temporadaSeleccionada, setTemporadaSeleccionada] = useState(TEMPORADA_ACTUAL);
   const [horariosAbiertos, setHorariosAbiertos] = useState({});
 
   // Se comparte con Inicio y Resultados. Una temporada histórica no se vuelve a pedir.

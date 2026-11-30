@@ -1,3 +1,4 @@
+const { temporadaActual, temporadaPorDefecto } = require('../config/temporadas')
 // NeumaticoRojo — controlador clasificaciones.
 const model = require('../models/clasificaciones')
 const consultarJolpica = require('../services/jolpicaCache')
@@ -63,7 +64,7 @@ const obtenerClasificaciones = async (req, res) => {
 
 const tablasInicio = async (req, res) => {
   try {
-    const temporada = String(req.query.temporada || '2026')
+    const temporada = String(req.query.temporada || temporadaPorDefecto())
 
     if (!/^\d{4}$/.test(temporada)) {
       return res.status(400).json({
@@ -73,7 +74,7 @@ const tablasInicio = async (req, res) => {
 
     // Solo la temporada actual se sincroniza automáticamente.
     // Si Jolpica falla, mostramos las últimas clasificaciones guardadas en MySQL.
-    if (temporada === String(new Date().getUTCFullYear())) {
+    if (temporada === String(temporadaActual())) {
       try {
         await sincronizarClasificaciones(temporada)
       } catch (error) {
@@ -109,7 +110,7 @@ const tablasInicio = async (req, res) => {
 
 const dorsalesTemporada = async (req, res) => {
   try {
-    const temporada = String(req.query.temporada || '2026')
+    const temporada = String(req.query.temporada || temporadaPorDefecto())
 
     if (!/^\d{4}$/.test(temporada)) {
       return res.status(400).json({

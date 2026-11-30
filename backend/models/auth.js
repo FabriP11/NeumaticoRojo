@@ -1,4 +1,5 @@
 // Consultas MySQL para auth.
+const { temporadaActual } = require('../config/temporadas')
 const pool = require('./db')
 
 function registrarUsuario (nombre, email, contrasenaHash) {
@@ -48,14 +49,14 @@ function buscarUsuarioActual (idUsuario) {
          SELECT pa.id_escuderia
          FROM participaciones pa
          WHERE pa.id_piloto = u.id_piloto_avatar
-           AND pa.anio = 2026
-         ORDER BY pa.id_participacion DESC
+           AND pa.anio <= ?
+         ORDER BY pa.anio DESC, pa.id_participacion DESC
          LIMIT 1
        ) AS id_escuderia_avatar
      FROM usuarios u
      WHERE u.id_usuario = ?
      LIMIT 1`,
-    [idUsuario]
+    [temporadaActual(), idUsuario]
   )
 }
 

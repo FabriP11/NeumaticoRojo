@@ -1,3 +1,4 @@
+const { temporadaActual } = require('../config/temporadas')
 // NeumaticoRojo — controlador resumenes.
 const consultarJolpica = require('../services/jolpicaCache')
 const consultarOpenF1 = require('../services/openF1')
@@ -8,7 +9,7 @@ const cacheSesionesOpenF1 = new Map()
 
 const resumenSesiones = async (req, res) => {
   try {
-    const temporada = Number(req.query.temporada || 2026)
+    const temporada = Number(req.query.temporada || temporadaActual())
 
     const ronda = Number(req.query.ronda)
 
@@ -126,7 +127,7 @@ const resumenSesiones = async (req, res) => {
     // Temporadas históricas: 24 horas
     // Temporada actual: 2 minutos
     const duracionCache =
-      temporada < new Date().getUTCFullYear()
+      temporada < temporadaActual()
         ? 24 * 60 * 60 * 1000
         : 2 * 60 * 1000
 
@@ -222,7 +223,7 @@ const resumenPracticas = async (req, res) => {
           sesiones,
           expira:
             Date.now() +
-            (temporada < new Date().getUTCFullYear()
+            (temporada < temporadaActual()
               ? 24 * 60 * 60 * 1000
               : 30 * 60 * 1000)
         })
@@ -343,7 +344,7 @@ const resumenPracticas = async (req, res) => {
       }
     }
 
-    const historica = temporada < new Date().getUTCFullYear()
+    const historica = temporada < temporadaActual()
     const duracion = historica
       ? 24 * 60 * 60 * 1000
       : errores.length

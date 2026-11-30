@@ -1,3 +1,4 @@
+import { TEMPORADAS, temporadaSeleccionada } from "../utils/temporadas";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { SkeletonTarjetas } from "../components/Skeletons";
@@ -129,7 +130,7 @@ function Escuderias() {
   const reducirMovimiento = useReducedMotion();
   const [searchParams] = useSearchParams();
   const [temporada, setTemporada] = useState(
-    searchParams.get("temporada") || "2026",
+    temporadaSeleccionada(searchParams.get("temporada")),
   );
   const [escuderias, setEscuderias] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -220,7 +221,7 @@ function Escuderias() {
                 value={temporada}
                 onChange={(e) => setTemporada(e.target.value)}
               >
-                {[2026, 2025, 2024, 2023, 2022, 2021, 2020].map((anio) => (
+                {TEMPORADAS.map((anio) => (
                   <option key={anio} value={anio}>
                     Temporada {anio}
                   </option>

@@ -1,7 +1,14 @@
+const { temporadaActual } = require('../config/temporadas')
 const pool = require('./db')
 const { buscarUsuarioActual } = require('./auth')
 
-const TEMPORADA_FAVORITOS = 2026
+
+function ultimaTemporadaParticipaciones (limite) {
+  return pool.execute(
+    'SELECT MAX(anio) AS temporada FROM participaciones WHERE anio BETWEEN 2020 AND ?',
+    [limite]
+  )
+}
 
 function comprobarUsuario (idUsuario) {
   return pool.execute(
@@ -81,9 +88,15 @@ function consultarParticipacion (temporada, idPiloto) {
   )
 }
 
-// Solo pilotos que participan en 2026
+// Solo pilotos de la temporada disponible solicitada
 
-function opcionesPilotos () {
+async function opcionesPilotos (temporada) {
+  // El controlador de avatar todavía llama sin temporada explícita.
+  // Usar el último año importado para no romper los perfiles existentes.
+  if (temporada == null) {
+    const [filas] = await ultimaTemporadaParticipaciones(temporadaActual())
+    temporada = Number(filas[0]?.temporada) || temporadaActual()
+  }
   return pool.execute(
     `SELECT DISTINCT
       p.id_piloto,
@@ -103,12 +116,16 @@ function opcionesPilotos () {
       ON pa.id_piloto = p.id_piloto
     WHERE pa.anio = ?
     ORDER BY p.nombre ASC, p.apellido ASC`,
-    [TEMPORADA_FAVORITOS, TEMPORADA_FAVORITOS]
+    [temporada, temporada]
   )
 }
 
-// Solo escuderías que participan en 2026
-function opcionesEscuderias () {
+// Solo escuderías de la temporada disponible solicitada
+async function opcionesEscuderias (temporada) {
+  if (temporada == null) {
+    const [filas] = await ultimaTemporadaParticipaciones(temporadaActual())
+    temporada = Number(filas[0]?.temporada) || temporadaActual()
+  }
   return pool.execute(
     `SELECT DISTINCT
        e.id_escuderia,
@@ -119,11 +136,12 @@ function opcionesEscuderias () {
        ON pa.id_escuderia = e.id_escuderia
      WHERE pa.anio = ?
      ORDER BY e.nombre ASC`,
-    [TEMPORADA_FAVORITOS]
+    [temporada]
   )
 }
 
 module.exports = {
+  ultimaTemporadaParticipaciones,
   comprobarUsuario,
   guardarFavoritos,
   consultarUsuarioFavoritos,
