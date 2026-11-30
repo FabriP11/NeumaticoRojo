@@ -5,8 +5,32 @@ const path = require('path')
 const fs = require('fs')
 const { origenFrontend } = require('./config')
 const verificarOrigen = require('./middlewares/verificarOrigen')
+const helmet = require('helmet')
 
 const app = express()
+
+// Cabeceras de seguridad HTTP
+app.disable('x-powered-by')
+
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+    strictTransportSecurity:
+      process.env.NODE_ENV === 'production'
+        ? {
+            maxAge: 86400,
+            includeSubDomains: false
+          }
+        : false,
+    referrerPolicy: {
+      policy: 'strict-origin-when-cross-origin'
+    },
+    xFrameOptions: {
+      action: 'deny'
+    }
+  })
+)
 
 // Railway coloca un proxy delante de Express: necesario para el límite por IP.
 // No utilizar 'true': aceptaría una cadena de cabeceras sin límite de saltos.
