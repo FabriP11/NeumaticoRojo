@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { HORA, MINUTO, META_PUBLICA, esGPConsolidado, vigenciaCalendario } from "../utils/cachePublica";
+import {
+  HORA,
+  MINUTO,
+  META_PUBLICA,
+  esGPConsolidado,
+  vigenciaCalendario,
+} from "../utils/cachePublica";
 import { obtenerImagenCircuito } from "../utils/imagenesCircuitos";
 import { Link } from "react-router";
 import { obtenerColorEscuderia } from "../utils/coloresF1";
@@ -247,7 +253,8 @@ function RaceWeekBanner({ onEstadoSemana }) {
       const respuesta = await fetch("/api/carreras?temporada=2026", { signal });
       if (!respuesta.ok) throw new Error("No se pudo consultar el calendario");
       const datos = await respuesta.json();
-      if (!Array.isArray(datos?.carreras)) throw new Error("Formato de calendario incorrecto");
+      if (!Array.isArray(datos?.carreras))
+        throw new Error("Formato de calendario incorrecto");
       return datos;
     },
     staleTime: vigenciaCalendario("2026"),
@@ -372,32 +379,60 @@ function RaceWeekBanner({ onEstadoSemana }) {
   const primeraSesionResultados =
     fechasResultados.length > 0 ? Math.min(...fechasResultados) : null;
 
-  // Solo se congela la caché si el GP terminó Y los resultados están publicados.
-  // Se aplica por ronda, incluso a carreras anteriores de la temporada 2026.
+  // Los GP consolidados mantienen una caché prolongada,
+  // pero sus resultados se revalidan periódicamente.
   const consolidado = esGPConsolidado(carrera);
-  const sesionesEsperadas = ["clasificacion", "carrera", ...(carrera?.Sprint ? ["sprint"] : [])];
-  const resumenCompleto = (data, tipos) => tipos.length > 0 && tipos.every(
-    (tipo) => Array.isArray(data?.resultados?.[tipo]) && data.resultados[tipo].length > 0,
-  );
+  const sesionesEsperadas = [
+    "clasificacion",
+    "carrera",
+    ...(carrera?.Sprint ? ["sprint"] : []),
+  ];
+  const resumenCompleto = (data, tipos) =>
+    tipos.length > 0 &&
+    tipos.every(
+      (tipo) =>
+        Array.isArray(data?.resultados?.[tipo]) &&
+        data.resultados[tipo].length > 0,
+    );
   const consultaSesiones = useQuery({
-    queryKey: ["publico", "resumen-sesiones", temporadaCarrera, String(rondaCarrera)],
-    enabled: Boolean(rondaCarrera) && (primeraSesionResultados === null || ahora >= primeraSesionResultados),
+    queryKey: [
+      "publico",
+      "resumen-sesiones",
+      temporadaCarrera,
+      String(rondaCarrera),
+    ],
+    enabled:
+      Boolean(rondaCarrera) &&
+      (primeraSesionResultados === null || ahora >= primeraSesionResultados),
     queryFn: async ({ signal }) => {
-      const respuesta = await fetch(`/api/resumen-sesiones?temporada=${temporadaCarrera}&ronda=${rondaCarrera}`, { signal });
-      if (!respuesta.ok) throw new Error("No se pudieron consultar los resultados");
+      const respuesta = await fetch(
+        `/api/resumen-sesiones?temporada=${temporadaCarrera}&ronda=${rondaCarrera}`,
+        { signal },
+      );
+      if (!respuesta.ok)
+        throw new Error("No se pudieron consultar los resultados");
       return respuesta.json();
     },
     staleTime: (consulta) =>
       consolidado && resumenCompleto(consulta.state.data, sesionesEsperadas)
-        ? Infinity
-        : consolidado ? 12 * HORA : 2 * MINUTO,
+        ? 24 * HORA
+        : consolidado
+          ? 30 * MINUTO
+          : 2 * MINUTO,
     refetchInterval: consolidado ? false : 2 * MINUTO,
     meta: META_PUBLICA,
+    refetchOnWindowFocus: true,
   });
 
   // Comprobar FP1/FP2/FP3 y clasificación sprint solo desde 5 minutos
   // después de su finalización prevista. Evita consultar antes de tiempo.
-  const tiposPractica = ["FirstPractice", "SecondPractice", "ThirdPractice", "SprintQualifying", "SprintShootout"];
+  const tiposPractica = [
+    "FirstPractice",
+    "SecondPractice",
+    "ThirdPractice",
+    "SprintQualifying",
+    "SprintShootout",
+  ];
   const practicasProgramadas = carrera
     ? obtenerSesiones(carrera)
         .filter((sesion) => tiposPractica.includes(sesion.id) && sesion.inicio)
@@ -411,33 +446,54 @@ function RaceWeekBanner({ onEstadoSemana }) {
     : [];
   // Cada vez que termina otra práctica, cambia la etapa de consulta y se
   // solicita una actualización inmediatamente, aunque la anterior esté en caché.
-  const practicasHabilitadas = [...new Set(
-    practicasProgramadas
-      .filter((sesion) => ahora >= sesion.consultarDesde)
-      .map((sesion) => sesion.tipo),
-  )];
-  const practicasEsperadas = [...new Set(practicasProgramadas.map((sesion) => sesion.tipo))];
+  const practicasHabilitadas = [
+    ...new Set(
+      practicasProgramadas
+        .filter((sesion) => ahora >= sesion.consultarDesde)
+        .map((sesion) => sesion.tipo),
+    ),
+  ];
+  const practicasEsperadas = [
+    ...new Set(practicasProgramadas.map((sesion) => sesion.tipo)),
+  ];
   const consultaPracticas = useQuery({
-    queryKey: ["publico", "resumen-practicas", temporadaCarrera, fechaGP, practicasHabilitadas.length],
+    queryKey: [
+      "publico",
+      "resumen-practicas",
+      temporadaCarrera,
+      fechaGP,
+      practicasHabilitadas.length,
+    ],
     enabled: Boolean(fechaGP && carrera && practicasHabilitadas.length > 0),
     queryFn: async ({ signal }) => {
-      const respuesta = await fetch(`/api/resumen-practicas?temporada=${temporadaCarrera}&fecha=${fechaGP}`, { signal });
-      if (!respuesta.ok) throw new Error("No se pudieron consultar las prácticas");
+      const respuesta = await fetch(
+        `/api/resumen-practicas?temporada=${temporadaCarrera}&fecha=${fechaGP}`,
+        { signal },
+      );
+      if (!respuesta.ok)
+        throw new Error("No se pudieron consultar las prácticas");
       return respuesta.json();
     },
     // Mostrar los resultados ya publicados mientras llega la nueva etapa.
     placeholderData: (anterior) => anterior,
     staleTime: (consulta) =>
       consolidado && resumenCompleto(consulta.state.data, practicasEsperadas)
-        ? Infinity
-        : consolidado ? 12 * HORA : 2 * MINUTO,
+        ? 24 * HORA
+        : consolidado
+          ? 30 * MINUTO
+          : 2 * MINUTO,
+    refetchOnWindowFocus: true,
     // Reintentar cada 2 min mientras falte un resultado de las prácticas
     // ya finalizadas. Cuando estén todas publicadas, parar hasta la próxima.
     refetchInterval: (consulta) =>
-      !consolidado && practicasHabilitadas.some((tipo) =>
-        !Array.isArray(consulta.state.data?.resultados?.[tipo]) ||
-        consulta.state.data.resultados[tipo].length === 0,
-      ) ? 2 * MINUTO : false,
+      !consolidado &&
+      practicasHabilitadas.some(
+        (tipo) =>
+          !Array.isArray(consulta.state.data?.resultados?.[tipo]) ||
+          consulta.state.data.resultados[tipo].length === 0,
+      )
+        ? 2 * MINUTO
+        : false,
     meta: META_PUBLICA,
   });
 
@@ -445,10 +501,14 @@ function RaceWeekBanner({ onEstadoSemana }) {
   const resumenPracticas = consultaPracticas.data;
   const sesionesDelGP =
     String(resumenSesiones?.temporada) === String(temporadaCarrera) &&
-    String(resumenSesiones?.ronda) === String(rondaCarrera) ? resumenSesiones : null;
+    String(resumenSesiones?.ronda) === String(rondaCarrera)
+      ? resumenSesiones
+      : null;
   const practicasDelGP =
     String(resumenPracticas?.temporada) === String(temporadaCarrera) &&
-    resumenPracticas?.fecha === fechaGP ? resumenPracticas : null;
+    resumenPracticas?.fecha === fechaGP
+      ? resumenPracticas
+      : null;
 
   // La lógica de fechas, resultados y consultas permanece igual.
   if (cargando) return <SkeletonRaceWeek />;
@@ -510,7 +570,6 @@ function RaceWeekBanner({ onEstadoSemana }) {
   const pais = carrera.Circuit?.Location?.country;
   const codigoBandera = BANDERAS[pais];
 
-
   return (
     <section
       className={`relative isolate w-full min-w-0 overflow-hidden rounded-2xl border border-[#dde1e9] bg-[#f4f5f9] text-[#171923] shadow-[0_12px_30px_rgba(25,28,40,0.08)] dark:border-0 dark:bg-[#0c0e16] dark:text-white dark:shadow-none ${disenoCompacto ? "p-3 sm:p-3.5 xl:p-4" : "p-3 sm:p-4 xl:p-5"}`}
@@ -568,9 +627,17 @@ function RaceWeekBanner({ onEstadoSemana }) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`${temporadaCarrera}-${rondaCarrera}`}
-            initial={reducirMovimiento ? false : { opacity: 0, x: direccionNavegacion * 18 }}
+            initial={
+              reducirMovimiento
+                ? false
+                : { opacity: 0, x: direccionNavegacion * 18 }
+            }
             animate={{ opacity: 1, x: 0 }}
-            exit={reducirMovimiento ? undefined : { opacity: 0, x: direccionNavegacion * -18 }}
+            exit={
+              reducirMovimiento
+                ? undefined
+                : { opacity: 0, x: direccionNavegacion * -18 }
+            }
             transition={{
               duration: reducirMovimiento ? 0 : 0.36,
               ease: "easeOut",
@@ -718,262 +785,281 @@ function RaceWeekBanner({ onEstadoSemana }) {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`${temporadaCarrera}-${rondaCarrera}`}
-                initial={reducirMovimiento ? false : { opacity: 0, x: direccionNavegacion * 16 }}
+                initial={
+                  reducirMovimiento
+                    ? false
+                    : { opacity: 0, x: direccionNavegacion * 16 }
+                }
                 animate={{ opacity: 1, x: 0 }}
-                exit={reducirMovimiento ? undefined : { opacity: 0, x: direccionNavegacion * -16 }}
-                transition={{ duration: reducirMovimiento ? 0 : 0.26, ease: "easeOut" }}
+                exit={
+                  reducirMovimiento
+                    ? undefined
+                    : { opacity: 0, x: direccionNavegacion * -16 }
+                }
+                transition={{
+                  duration: reducirMovimiento ? 0 : 0.26,
+                  ease: "easeOut",
+                }}
                 className={`grid min-w-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 ${disenoCompacto ? "gap-2" : "gap-3"}`}
               >
-              {sesiones.map((sesion, indice) => {
-                const esProxima = proximaSesion?.id === sesion.id;
-                const yaComenzo =
-                  sesion.inicio && sesion.inicio.getTime() <= ahora;
+                {sesiones.map((sesion, indice) => {
+                  const esProxima = proximaSesion?.id === sesion.id;
+                  const yaComenzo =
+                    sesion.inicio && sesion.inicio.getTime() <= ahora;
 
-                const tipoResultado = TIPOS_RESULTADO[sesion.id];
-                const esResultadoPractica = [
-                  "fp1",
-                  "fp2",
-                  "fp3",
-                  "clasificacion_sprint",
-                ].includes(tipoResultado);
+                  const tipoResultado = TIPOS_RESULTADO[sesion.id];
+                  const esResultadoPractica = [
+                    "fp1",
+                    "fp2",
+                    "fp3",
+                    "clasificacion_sprint",
+                  ].includes(tipoResultado);
 
-                const podio = esResultadoPractica
-                  ? practicasDelGP?.resultados?.[tipoResultado]
-                  : sesionesDelGP?.resultados?.[tipoResultado];
+                  const podio = esResultadoPractica
+                    ? practicasDelGP?.resultados?.[tipoResultado]
+                    : sesionesDelGP?.resultados?.[tipoResultado];
 
-                const hayResultados = Boolean(
-                  yaComenzo && Array.isArray(podio) && podio.length > 0,
-                );
-                const esEnCursoEstimado = Boolean(
-                  sesion.inicio &&
-                  !hayResultados &&
-                  yaComenzo &&
-                  ahora <
-                    sesion.inicio.getTime() +
-                      (MINUTOS_ESTIMADOS_SESION[sesion.id] || 60) * 60 * 1000,
-                );
+                  const hayResultados = Boolean(
+                    yaComenzo && Array.isArray(podio) && podio.length > 0,
+                  );
+                  const esEnCursoEstimado = Boolean(
+                    sesion.inicio &&
+                    !hayResultados &&
+                    yaComenzo &&
+                    ahora <
+                      sesion.inicio.getTime() +
+                        (MINUTOS_ESTIMADOS_SESION[sesion.id] || 60) * 60 * 1000,
+                  );
 
-                return (
-                  <motion.article
-                    key={sesion.id}
-                    initial={reducirMovimiento ? false : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    whileHover={reducirMovimiento ? undefined : { y: -3 }}
-                    transition={{
-                      duration: reducirMovimiento ? 0 : 0.35,
-                      delay: reducirMovimiento ? 0 : indice * 0.055,
-                      ease: "easeOut",
-                    }}
-                    className={`relative isolate flex min-w-0 flex-col overflow-hidden rounded-xl border transition-[border-color,background-color,box-shadow] ${disenoCompacto ? "p-2.5 sm:p-3" : "p-3.5 sm:p-4"} duration-200 ${columnasSesion(sesiones.length, indice)} ${
-                      esProxima
-                        ? "border-[#e10600] bg-[#fff1f1]/95 shadow-[0_0_0_1px_rgba(225,6,0,0.13)] backdrop-blur-[8px] dark:bg-[#34171f]/85 dark:shadow-[0_0_0_1px_rgba(225,6,0,0.25)]"
-                        : "border-[#dce1e9] bg-white/90 shadow-sm backdrop-blur-[8px] hover:border-[#e10600]/70 hover:bg-white dark:border-white/20 dark:bg-[#181b26]/75 dark:shadow-none dark:hover:bg-[#202431]/85"
-                    }`}
-                  >
-                    {/* Brillo de contorno solo para la próxima sesión, sin tapar el texto. */}
-                    {esProxima && !reducirMovimiento && (
-                      <motion.span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 z-0 rounded-xl border-2 border-[#ff655d]"
-                        animate={{ opacity: [0.2, 0.75, 0.2] }}
-                        transition={{
-                          duration: 2.8,
-                          repeat: Infinity,
-                          ease: "easeInOut",
-                        }}
-                      />
-                    )}
-                    <div
-                      className={`relative z-10 flex flex-wrap items-center justify-between gap-2 ${disenoCompacto ? "mb-1.5" : "mb-3"}`}
+                  return (
+                    <motion.article
+                      key={sesion.id}
+                      initial={
+                        reducirMovimiento ? false : { opacity: 0, y: 14 }
+                      }
+                      animate={{ opacity: 1, y: 0 }}
+                      whileHover={reducirMovimiento ? undefined : { y: -3 }}
+                      transition={{
+                        duration: reducirMovimiento ? 0 : 0.35,
+                        delay: reducirMovimiento ? 0 : indice * 0.055,
+                        ease: "easeOut",
+                      }}
+                      className={`relative isolate flex min-w-0 flex-col overflow-hidden rounded-xl border transition-[border-color,background-color,box-shadow] ${disenoCompacto ? "p-2.5 sm:p-3" : "p-3.5 sm:p-4"} duration-200 ${columnasSesion(sesiones.length, indice)} ${
+                        esProxima
+                          ? "border-[#e10600] bg-[#fff1f1]/95 shadow-[0_0_0_1px_rgba(225,6,0,0.13)] backdrop-blur-[8px] dark:bg-[#34171f]/85 dark:shadow-[0_0_0_1px_rgba(225,6,0,0.25)]"
+                          : "border-[#dce1e9] bg-white/90 shadow-sm backdrop-blur-[8px] hover:border-[#e10600]/70 hover:bg-white dark:border-white/20 dark:bg-[#181b26]/75 dark:shadow-none dark:hover:bg-[#202431]/85"
+                      }`}
                     >
-                      <span className="inline-flex rounded-md bg-[#edf0f5] px-2.5 py-1 font-racing text-xs font-extrabold text-[#374151] dark:bg-white/15 dark:text-white">
-                        {sesion.abreviatura}
-                      </span>
-                      {esEnCursoEstimado && (
-                        <span
-                          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-1 font-nav text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300"
-                          title="Estimación basada en el horario programado; no es transmisión en directo"
-                        >
+                      {/* Brillo de contorno solo para la próxima sesión, sin tapar el texto. */}
+                      {esProxima && !reducirMovimiento && (
+                        <motion.span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 z-0 rounded-xl border-2 border-[#ff655d]"
+                          animate={{ opacity: [0.2, 0.75, 0.2] }}
+                          transition={{
+                            duration: 2.8,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          }}
+                        />
+                      )}
+                      <div
+                        className={`relative z-10 flex flex-wrap items-center justify-between gap-2 ${disenoCompacto ? "mb-1.5" : "mb-3"}`}
+                      >
+                        <span className="inline-flex rounded-md bg-[#edf0f5] px-2.5 py-1 font-racing text-xs font-extrabold text-[#374151] dark:bg-white/15 dark:text-white">
+                          {sesion.abreviatura}
+                        </span>
+                        {esEnCursoEstimado && (
                           <span
-                            className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-1 font-nav text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300"
+                            title="Estimación basada en el horario programado; no es transmisión en directo"
+                          >
+                            <span
+                              className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                              aria-hidden="true"
+                            />
+                            EN CURSO · estimado
+                          </span>
+                        )}
+                        {esProxima && (
+                          <motion.span
+                            initial={
+                              reducirMovimiento
+                                ? false
+                                : { opacity: 0, scale: 0.92 }
+                            }
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{
+                              duration: reducirMovimiento ? 0 : 0.2,
+                            }}
+                            className="font-nav text-xs font-extrabold uppercase tracking-wider text-[#c60804] dark:text-[#ff6762]"
+                          >
+                            PRÓXIMA
+                          </motion.span>
+                        )}
+                      </div>
+
+                      <h4
+                        className={`relative z-10 mt-0 font-racing text-sm font-extrabold uppercase leading-snug sm:text-base ${disenoCompacto ? "mb-1.5" : "mb-3"}`}
+                      >
+                        {sesion.nombre}
+                      </h4>
+
+                      <div
+                        className={`relative z-10 flex flex-col font-nav text-sm font-semibold text-[#505a6b] dark:text-white/85 ${disenoCompacto ? "gap-1 xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-3 xl:gap-y-1" : "gap-2"}`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <CalendarDays
+                            className="h-4 w-4 shrink-0 text-[#e10600]"
                             aria-hidden="true"
                           />
-                          EN CURSO · estimado
+                          {sesion.inicio
+                            ? formatearFecha(sesion.inicio)
+                            : sesion.fecha}
                         </span>
-                      )}
-                      {esProxima && (
-                        <motion.span
-                          initial={
-                            reducirMovimiento
-                              ? false
-                              : { opacity: 0, scale: 0.92 }
-                          }
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ duration: reducirMovimiento ? 0 : 0.2 }}
-                          className="font-nav text-xs font-extrabold uppercase tracking-wider text-[#c60804] dark:text-[#ff6762]"
-                        >
-                          PRÓXIMA
-                        </motion.span>
-                      )}
-                    </div>
+                        <span className="flex items-center gap-2">
+                          <Clock3
+                            className="h-4 w-4 shrink-0 text-[#e10600]"
+                            aria-hidden="true"
+                          />
+                          {formatearHora(sesion.inicio)}
+                        </span>
+                      </div>
 
-                    <h4
-                      className={`relative z-10 mt-0 font-racing text-sm font-extrabold uppercase leading-snug sm:text-base ${disenoCompacto ? "mb-1.5" : "mb-3"}`}
-                    >
-                      {sesion.nombre}
-                    </h4>
-
-                    <div
-                      className={`relative z-10 flex flex-col font-nav text-sm font-semibold text-[#505a6b] dark:text-white/85 ${disenoCompacto ? "gap-1 xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-3 xl:gap-y-1" : "gap-2"}`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <CalendarDays
-                          className="h-4 w-4 shrink-0 text-[#e10600]"
-                          aria-hidden="true"
-                        />
-                        {sesion.inicio
-                          ? formatearFecha(sesion.inicio)
-                          : sesion.fecha}
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <Clock3
-                          className="h-4 w-4 shrink-0 text-[#e10600]"
-                          aria-hidden="true"
-                        />
-                        {formatearHora(sesion.inicio)}
-                      </span>
-                    </div>
-
-                    <div className="relative z-10">
-                      <AnimatePresence mode="wait" initial={false}>
-                        <motion.div
-                          key={
-                            hayResultados
-                              ? "resultados"
-                              : !sesion.inicio
-                                ? "sin-hora"
-                                : esEnCursoEstimado
-                                  ? "en-curso-estimado"
-                                  : yaComenzo
-                                    ? "pendiente"
-                                    : "cuenta"
-                          }
-                          initial={
-                            reducirMovimiento ? false : { opacity: 0, y: 5 }
-                          }
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={
-                            reducirMovimiento
-                              ? undefined
-                              : { opacity: 0, y: -5 }
-                          }
-                          transition={{
-                            duration: reducirMovimiento ? 0 : 0.18,
-                          }}
-                        >
-                          {hayResultados ? (
-                            <div
-                              className={`${disenoCompacto ? "mt-2 pt-2" : "mt-4 pt-3"} border-t border-[#dce1e9] dark:border-white/20`}
-                            >
-                              <p
-                                className={`m-0 font-nav font-bold uppercase tracking-wider text-[#6b7280] dark:text-white/65 ${disenoCompacto ? "text-[10px]" : "text-[11px]"}`}
-                              >
-                                Resultados disponibles
-                              </p>
+                      <div className="relative z-10">
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.div
+                            key={
+                              hayResultados
+                                ? "resultados"
+                                : !sesion.inicio
+                                  ? "sin-hora"
+                                  : esEnCursoEstimado
+                                    ? "en-curso-estimado"
+                                    : yaComenzo
+                                      ? "pendiente"
+                                      : "cuenta"
+                            }
+                            initial={
+                              reducirMovimiento ? false : { opacity: 0, y: 5 }
+                            }
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={
+                              reducirMovimiento
+                                ? undefined
+                                : { opacity: 0, y: -5 }
+                            }
+                            transition={{
+                              duration: reducirMovimiento ? 0 : 0.18,
+                            }}
+                          >
+                            {hayResultados ? (
                               <div
-                                className={`${disenoCompacto ? "mt-1.5 gap-1" : "mt-3 gap-2"} flex flex-col`}
+                                className={`${disenoCompacto ? "mt-2 pt-2" : "mt-4 pt-3"} border-t border-[#dce1e9] dark:border-white/20`}
                               >
-                                {podio.map((piloto, puestoIndice) => {
-                                  const color =
-                                    piloto.color ||
-                                    obtenerColorEscuderia(piloto.id_escuderia);
+                                <p
+                                  className={`m-0 font-nav font-bold uppercase tracking-wider text-[#6b7280] dark:text-white/65 ${disenoCompacto ? "text-[10px]" : "text-[11px]"}`}
+                                >
+                                  Resultados disponibles
+                                </p>
+                                <div
+                                  className={`${disenoCompacto ? "mt-1.5 gap-1" : "mt-3 gap-2"} flex flex-col`}
+                                >
+                                  {podio.map((piloto, puestoIndice) => {
+                                    const color =
+                                      piloto.color ||
+                                      obtenerColorEscuderia(
+                                        piloto.id_escuderia,
+                                      );
 
-                                  return (
-                                    <motion.div
-                                      key={
-                                        piloto.id_piloto ||
-                                        piloto.numero ||
-                                        piloto.posicion
-                                      }
-                                      initial={
-                                        reducirMovimiento
-                                          ? false
-                                          : { opacity: 0, x: -8 }
-                                      }
-                                      animate={{ opacity: 1, x: 0 }}
-                                      transition={{
-                                        duration: reducirMovimiento ? 0 : 0.22,
-                                        delay: reducirMovimiento
-                                          ? 0
-                                          : puestoIndice * 0.075,
-                                      }}
-                                      className={`flex min-w-0 items-center font-nav ${disenoCompacto ? "gap-1.5 text-xs sm:text-[13px]" : "gap-2 text-sm"}`}
-                                    >
-                                      <span className="w-5 shrink-0 font-bold text-[#555e6c] dark:text-white/75">
-                                        {piloto.posicion}°
-                                      </span>
-                                      {piloto.numero != null && (
-                                        <span
-                                          className="shrink-0 font-extrabold"
-                                          style={{ color }}
-                                        >
-                                          #{piloto.numero}
+                                    return (
+                                      <motion.div
+                                        key={
+                                          piloto.id_piloto ||
+                                          piloto.numero ||
+                                          piloto.posicion
+                                        }
+                                        initial={
+                                          reducirMovimiento
+                                            ? false
+                                            : { opacity: 0, x: -8 }
+                                        }
+                                        animate={{ opacity: 1, x: 0 }}
+                                        transition={{
+                                          duration: reducirMovimiento
+                                            ? 0
+                                            : 0.22,
+                                          delay: reducirMovimiento
+                                            ? 0
+                                            : puestoIndice * 0.075,
+                                        }}
+                                        className={`flex min-w-0 items-center font-nav ${disenoCompacto ? "gap-1.5 text-xs sm:text-[13px]" : "gap-2 text-sm"}`}
+                                      >
+                                        <span className="w-5 shrink-0 font-bold text-[#555e6c] dark:text-white/75">
+                                          {piloto.posicion}°
                                         </span>
-                                      )}
-                                      <span className="min-w-0 truncate font-bold">
-                                        {piloto.nombre}
-                                      </span>
-                                    </motion.div>
-                                  );
-                                })}
+                                        {piloto.numero != null && (
+                                          <span
+                                            className="shrink-0 font-extrabold"
+                                            style={{ color }}
+                                          >
+                                            #{piloto.numero}
+                                          </span>
+                                        )}
+                                        <span className="min-w-0 truncate font-bold">
+                                          {piloto.nombre}
+                                        </span>
+                                      </motion.div>
+                                    );
+                                  })}
+                                </div>
+                                <Link
+                                  to={`/resultados?temporada=${temporadaCarrera}&ronda=${rondaCarrera}&tipo=${tipoResultado}`}
+                                  className={`${disenoCompacto ? "mt-2 text-xs" : "mt-4 text-sm"} inline-flex items-center gap-1.5 font-nav font-bold text-[#bf0d08] no-underline hover:underline dark:text-[#ff7772]`}
+                                >
+                                  Ver resultados completos
+                                  <ArrowRight
+                                    className="h-4 w-4 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                </Link>
                               </div>
-                              <Link
-                                to={`/resultados?temporada=${temporadaCarrera}&ronda=${rondaCarrera}&tipo=${tipoResultado}`}
-                                className={`${disenoCompacto ? "mt-2 text-xs" : "mt-4 text-sm"} inline-flex items-center gap-1.5 font-nav font-bold text-[#bf0d08] no-underline hover:underline dark:text-[#ff7772]`}
+                            ) : (
+                              <div
+                                className={`${disenoCompacto ? "mt-2 pt-2" : "mt-4 pt-3"} border-t border-[#dce1e9] dark:border-white/20`}
                               >
-                                Ver resultados completos
-                                <ArrowRight
-                                  className="h-4 w-4 shrink-0"
-                                  aria-hidden="true"
-                                />
-                              </Link>
-                            </div>
-                          ) : (
-                            <div
-                              className={`${disenoCompacto ? "mt-2 pt-2" : "mt-4 pt-3"} border-t border-[#dce1e9] dark:border-white/20`}
-                            >
-                              {!sesion.inicio ? (
-                                <span className="font-nav text-sm text-[#697283] dark:text-white/75">
-                                  Horario por confirmar
-                                </span>
-                              ) : yaComenzo ? (
-                                <span className="font-nav text-sm text-[#697283] dark:text-white/75">
-                                  {esEnCursoEstimado
-                                    ? "Sesión en curso (estimado)"
-                                    : tipoResultado
-                                      ? "Resultados pendientes"
-                                      : "Inicio transcurrido"}
-                                </span>
-                              ) : (
-                                <>
-                                  <span className="block font-nav text-[11px] font-bold uppercase tracking-wider text-[#717a89] dark:text-white/65">
-                                    Comienza en
+                                {!sesion.inicio ? (
+                                  <span className="font-nav text-sm text-[#697283] dark:text-white/75">
+                                    Horario por confirmar
                                   </span>
-                                  <strong className="mt-1 block font-racing text-base font-extrabold text-[#cc0b05] sm:text-lg dark:text-[#ff4545]">
-                                    {calcularCuentaRegresiva(
-                                      sesion.inicio.getTime() - ahora,
-                                    )}
-                                  </strong>
-                                </>
-                              )}
-                            </div>
-                          )}
-                        </motion.div>
-                      </AnimatePresence>
-                    </div>
-                  </motion.article>
-                );
-              })}
+                                ) : yaComenzo ? (
+                                  <span className="font-nav text-sm text-[#697283] dark:text-white/75">
+                                    {esEnCursoEstimado
+                                      ? "Sesión en curso (estimado)"
+                                      : tipoResultado
+                                        ? "Resultados pendientes"
+                                        : "Inicio transcurrido"}
+                                  </span>
+                                ) : (
+                                  <>
+                                    <span className="block font-nav text-[11px] font-bold uppercase tracking-wider text-[#717a89] dark:text-white/65">
+                                      Comienza en
+                                    </span>
+                                    <strong className="mt-1 block font-racing text-base font-extrabold text-[#cc0b05] sm:text-lg dark:text-[#ff4545]">
+                                      {calcularCuentaRegresiva(
+                                        sesion.inicio.getTime() - ahora,
+                                      )}
+                                    </strong>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </motion.div>
+                        </AnimatePresence>
+                      </div>
+                    </motion.article>
+                  );
+                })}
               </motion.div>
             </AnimatePresence>
           )}
