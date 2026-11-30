@@ -37,10 +37,16 @@ const esperado = [
   ['POST', '/api/registro'],
   ['PUT', '/api/mi-avatar'],
   ['PUT', '/api/mis-favoritos'],
-  ['PUT', '/api/notificaciones/preferencias']
+  ['PUT', '/api/notificaciones/preferencias'],
+  ['DELETE', '/api/notificaciones/telegram'],
+  ['GET', '/api/notificaciones/canales'],
+  ['POST', '/api/notificaciones/correo/prueba'],
+  ['POST', '/api/notificaciones/telegram/enlace'],
+  ['POST', '/api/notificaciones/telegram/prueba'],
+  ['PUT', '/api/notificaciones/canales']
 ]
 
-test('se mantienen los 32 endpoints actuales del servidor', () => {
+test('se mantienen los 38 endpoints actuales del servidor', () => {
   const obtenido = fs
     .readdirSync(rutas)
     .filter(x => x.endsWith('.js'))
