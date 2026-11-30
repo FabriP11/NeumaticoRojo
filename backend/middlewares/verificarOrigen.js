@@ -24,8 +24,7 @@ function verificarOrigen (req, res, next) {
     if (origenesPermitidos.has(origin)) return next()
   } else if (referer) {
     try {
-      if (new URL(referer).origenesPermitidos.has(new URL(referer).origin))
-        return next()
+      if (origenesPermitidos.has(new URL(referer).origin)) return next()
     } catch (_) {
       // Referer malformado: bloquear.
     }
