@@ -13,6 +13,21 @@ function escaparHtml (texto) {
   )
 }
 
+function obtenerUrlSitio () {
+  const valor = (
+    process.env.PUBLIC_SITE_URL || 'https://neumaticorojo.com'
+  ).trim()
+
+  try {
+    const url = new URL(valor)
+    if (url.href === 'https://neumaticorojo.com/') {
+      return url.href
+    }
+  } catch {}
+
+  throw new Error('PUBLIC_SITE_URL debe ser https://neumaticorojo.com')
+}
+
 function prepararMensaje ({ gp, nombre, inicio, minutos }) {
   const gpSeguro = escaparHtml(gp)
   const nombreSeguro = escaparHtml(nombre)
@@ -28,7 +43,7 @@ function prepararMensaje ({ gp, nombre, inicio, minutos }) {
     hour12: false
   }).format(inicio)
 
-  const url = 'https://neumaticorojo-production.up.railway.app/'
+  const url = obtenerUrlSitio()
 
   return {
     subject: `🏁  ${nombre} del ${gp} comienza en ${minutos} minutos`,
@@ -127,7 +142,8 @@ function destinatarioPermitido (destinatario) {
 // Prueba manual: mensaje propio, sin simular un horario de Formula 1.
 async function enviarCorreoPrueba ({ destinatario }) {
   if (!process.env.RESEND_API_KEY) throw new Error('Falta RESEND_API_KEY')
-  const remitente = process.env.RESEND_FROM || 'Neumático Rojo <onboarding@resend.dev>'
+  const remitente =
+    process.env.RESEND_FROM || 'Neumático Rojo <onboarding@resend.dev>'
   const { Resend } = require('resend')
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { data, error } = await resend.emails.send({
@@ -142,9 +158,16 @@ async function enviarCorreoPrueba ({ destinatario }) {
     </div>`,
     text: 'Neumático Rojo: este es un mensaje de prueba. Si lo recibiste, el envío de correo funciona. No necesitás responder.'
   })
-  if (error) throw new Error(error.message || 'Resend rechazó el envío de prueba')
+  if (error)
+    throw new Error(error.message || 'Resend rechazó el envío de prueba')
   if (!data?.id) throw new Error('Resend no devolvió id del mensaje de prueba')
   return data.id
 }
 
-module.exports = { prepararMensaje, enviarCorreo, destinatarioPermitido, enviarCorreoPrueba }
+module.exports = {
+  prepararMensaje,
+  enviarCorreo,
+  destinatarioPermitido,
+  enviarCorreoPrueba,
+  obtenerUrlSitio
+}
