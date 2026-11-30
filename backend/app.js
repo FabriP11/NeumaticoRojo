@@ -36,7 +36,7 @@ app.use(
 app.use(
   helmet.contentSecurityPolicy({
     useDefaults: false,
-    reportOnly: true,
+    reportOnly: process.env.CSP_ENFORCE !== 'true',
     directives: {
       defaultSrc: ["'self'"],
       baseUri: ["'self'"],
