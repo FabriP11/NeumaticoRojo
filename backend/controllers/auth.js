@@ -2,8 +2,9 @@
 const model = require('../models/auth')
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
-const { createHash, timingSafeEqual } = require('node:crypto')
+const { createHash, timingSafeEqual, randomUUID } = require('node:crypto')
 const modeloFavoritos = require('../models/favoritos')
+const sesiones = require('../models/sesiones')
 
 // Por defecto el registro es privado. Solo se abre expresamente en el lanzamiento.
 const registroAbierto = () => process.env.REGISTRO_ABIERTO === 'true'
@@ -191,6 +192,8 @@ const iniciarSesion = async (req, res) => {
       throw new Error('Falta configurar JWT_SECRET')
     }
 
+    const idSesion = randomUUID()
+
     const token = jwt.sign(
       {
         id_usuario: usuario.id_usuario,
@@ -199,8 +202,15 @@ const iniciarSesion = async (req, res) => {
       process.env.JWT_SECRET,
       {
         expiresIn: '7d',
-        algorithm: 'HS256'
+        algorithm: 'HS256',
+        jwtid: idSesion
       }
+    )
+
+    await sesiones.crearSesion(
+      idSesion,
+      usuario.id_usuario,
+      jwt.decode(token).exp
     )
 
     // 6. Guardar el token en una cookie protegida
@@ -229,29 +239,7 @@ const iniciarSesion = async (req, res) => {
 
 const usuarioActual = async (req, res) => {
   try {
-    // Obtener la cookie de sesión
-    const token = req.cookies?.nr_sesion
-
-    if (!token) {
-      return res.status(401).json({
-        mensaje: 'No hay una sesión iniciada'
-      })
-    }
-
-    // Verificar que el token sea válido
-    const datosToken = jwt.verify(token, process.env.JWT_SECRET, {
-      algorithms: ['HS256']
-    })
-
-    // Validar que el id_usuario sea un número entero positivo
-    if (!Number.isInteger(datosToken.id_usuario) || datosToken.id_usuario < 1) {
-      return res.status(401).json({
-        mensaje: 'Sesión inválida'
-      })
-    }
-
-    // Buscar el usuario en MySQL
-    const [usuarios] = await model.buscarUsuarioActual(datosToken.id_usuario)
+    const [usuarios] = await model.buscarUsuarioActual(req.idUsuario)
 
     if (usuarios.length === 0) {
       return res.status(401).json({
@@ -259,22 +247,11 @@ const usuarioActual = async (req, res) => {
       })
     }
 
-    // Devolver los datos del usuario conectado
     res.json({
       autenticado: true,
       usuario: usuarios[0]
     })
   } catch (error) {
-    if (
-      error.name === 'TokenExpiredError' ||
-      error.name === 'JsonWebTokenError' ||
-      error.name === 'NotBeforeError'
-    ) {
-      return res.status(401).json({
-        mensaje: 'La sesión no es válida o ha expirado'
-      })
-    }
-
     console.error('Error al consultar usuario:', error.message)
 
     res.status(500).json({
@@ -283,8 +260,37 @@ const usuarioActual = async (req, res) => {
   }
 }
 
-const cerrarSesion = (req, res) => {
-  // Eliminar la cookie de sesión
+const cerrarSesion = async (req, res) => {
+  const token = req.cookies?.nr_sesion
+
+  if (token) {
+    let datos
+
+    try {
+      datos = jwt.verify(token, process.env.JWT_SECRET, {
+        algorithms: ['HS256']
+      })
+    } catch {
+      // Token inválido o vencido.
+    }
+
+    if (
+      datos?.jti &&
+      Number.isInteger(datos.id_usuario) &&
+      datos.id_usuario > 0
+    ) {
+      try {
+        await sesiones.eliminarSesion(datos.jti, datos.id_usuario)
+      } catch (error) {
+        console.error('Error al cerrar sesión:', error.message)
+
+        return res.status(500).json({
+          mensaje: 'No se pudo cerrar la sesión'
+        })
+      }
+    }
+  }
+
   res.clearCookie('nr_sesion', {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

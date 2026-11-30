@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken')
+const sesiones = require('../models/sesiones')
 
-// Middleware original trasladado sin cambiar su comportamiento.
-function requerirSesion (req, res, next) {
+async function requerirSesion (req, res, next) {
   const token = req.cookies?.nr_sesion
 
   if (!token) {
@@ -10,24 +10,47 @@ function requerirSesion (req, res, next) {
     })
   }
 
+  let datos
+
   try {
-    const datos = jwt.verify(token, process.env.JWT_SECRET, {
+    datos = jwt.verify(token, process.env.JWT_SECRET, {
       algorithms: ['HS256']
     })
+  } catch {
+    return res.status(401).json({
+      mensaje: 'La sesión no es válida o expiró'
+    })
+  }
 
-    if (!Number.isInteger(datos.id_usuario) || datos.id_usuario < 1) {
+  if (
+    !Number.isInteger(datos.id_usuario) ||
+    datos.id_usuario < 1 ||
+    typeof datos.jti !== 'string'
+  ) {
+    return res.status(401).json({
+      mensaje: 'Sesión inválida'
+    })
+  }
+
+  try {
+    const [filas] = await sesiones.buscarSesionActiva(
+      datos.jti,
+      datos.id_usuario
+    )
+
+    if (filas.length === 0) {
       return res.status(401).json({
-        mensaje: 'Sesión inválida'
+        mensaje: 'La sesión fue cerrada o revocada'
       })
     }
 
-    // Identificar al usuario desde su token
     req.idUsuario = datos.id_usuario
-
     next()
   } catch (error) {
-    return res.status(401).json({
-      mensaje: 'La sesión no es válida o expiró'
+    console.error('Error al verificar sesión:', error.message)
+
+    return res.status(500).json({
+      mensaje: 'No se pudo verificar la sesión'
     })
   }
 }

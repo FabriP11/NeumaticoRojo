@@ -6,6 +6,7 @@ const assert = require('node:assert/strict')
 const { beforeEach, after } = require('node:test')
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
+const { randomUUID } = require('node:crypto')
 
 // Las variables de entorno aqui solo afectan al proceso de pruebas.
 const jwtSecretAnterior = process.env.JWT_SECRET
@@ -22,6 +23,7 @@ process.env.CODIGO_INVITACION_BETA = CODIGO_INVITACION_PRUEBA
 
 let usuarios = []
 let siguienteId = 1
+let sesionesActivas = new Map()
 
 // El modulo simulado conserva las firmas de backend/models/auth.js.
 const modelSimulado = {
@@ -83,6 +85,37 @@ require.cache[rutaModelo] = {
   exports: modelSimulado
 }
 
+// Simular sesiones sin abrir conexiones a MySQL.
+const modeloSesionesSimulado = {
+  async crearSesion (idSesion, idUsuario, expiraUnix) {
+    sesionesActivas.set(idSesion, { idUsuario, expiraUnix })
+  },
+
+  async buscarSesionActiva (idSesion, idUsuario) {
+    const sesion = sesionesActivas.get(idSesion)
+    const activa =
+      sesion &&
+      sesion.idUsuario === idUsuario &&
+      sesion.expiraUnix > Math.floor(Date.now() / 1000)
+    return [activa ? [{ id_sesion: idSesion }] : []]
+  },
+
+  async eliminarSesion (idSesion, idUsuario) {
+    const sesion = sesionesActivas.get(idSesion)
+    if (sesion?.idUsuario === idUsuario) sesionesActivas.delete(idSesion)
+    return [{ affectedRows: sesion?.idUsuario === idUsuario ? 1 : 0 }]
+  }
+}
+
+const rutaModeloSesiones = require.resolve('../models/sesiones')
+const modeloSesionesOriginal = require.cache[rutaModeloSesiones]
+require.cache[rutaModeloSesiones] = {
+  id: rutaModeloSesiones,
+  filename: rutaModeloSesiones,
+  loaded: true,
+  exports: modeloSesionesSimulado
+}
+
 const auth = require('../controllers/auth')
 const requerirSesion = require('../middlewares/requerirSesion')
 const requerirAdministrador = require('../middlewares/requerirAdministrador')
@@ -90,6 +123,9 @@ const requerirAdministrador = require('../middlewares/requerirAdministrador')
 after(() => {
   if (modeloOriginal) require.cache[rutaModelo] = modeloOriginal
   else delete require.cache[rutaModelo]
+  if (modeloSesionesOriginal)
+    require.cache[rutaModeloSesiones] = modeloSesionesOriginal
+  else delete require.cache[rutaModeloSesiones]
   if (jwtSecretAnterior === undefined) delete process.env.JWT_SECRET
   else process.env.JWT_SECRET = jwtSecretAnterior
   if (nodeEnvAnterior === undefined) delete process.env.NODE_ENV
@@ -104,6 +140,7 @@ after(() => {
 beforeEach(() => {
   usuarios = []
   siguienteId = 1
+  sesionesActivas = new Map()
 })
 
 function crearRespuesta () {
@@ -146,10 +183,26 @@ async function crearUsuario ({
 }
 
 function tokenValido (idUsuario) {
-  return jwt.sign({ id_usuario: idUsuario, rol: 'usuario' }, SECRET_PRUEBAS, {
-    algorithm: 'HS256',
-    expiresIn: '2h'
+  const idSesion = randomUUID()
+  const token = jwt.sign(
+    { id_usuario: idUsuario, rol: 'usuario' },
+    SECRET_PRUEBAS,
+    { algorithm: 'HS256', expiresIn: '2h', jwtid: idSesion }
+  )
+  sesionesActivas.set(idSesion, {
+    idUsuario,
+    expiraUnix: jwt.decode(token).exp
   })
+  return token
+}
+
+// Simula la cadena real de la ruta: middleware y después controlador.
+async function ejecutarUsuarioActual (req, res) {
+  let tareaControlador = null
+  await requerirSesion(req, res, () => {
+    tareaControlador = auth.usuarioActual(req, res)
+  })
+  if (tareaControlador) await tareaControlador
 }
 
 // REGISTRO: la base de datos solo existe en memoria durante estas pruebas.
@@ -324,6 +377,8 @@ test('login: acepta correo y crea cookie httpOnly con JWT valido', async () => {
     algorithms: ['HS256']
   })
   assert.equal(datos.id_usuario, usuario.id_usuario)
+  assert.ok(datos.jti)
+  assert.equal(sesionesActivas.get(datos.jti)?.idUsuario, usuario.id_usuario)
   assert.equal('contrasena_hash' in res.body.usuario, false)
 })
 
@@ -346,27 +401,27 @@ test('login: permite iniciar sesion por nombre de usuario', async () => {
 // SESION ACTUAL Y LOGOUT.
 test('usuario actual: sin cookie devuelve 401', async () => {
   const res = crearRespuesta()
-  await auth.usuarioActual({ cookies: {} }, res)
+  await ejecutarUsuarioActual({ cookies: {} }, res)
   assert.equal(res.statusCode, 401)
 })
 
 test('usuario actual: JWT invalido devuelve 401', async () => {
   const res = crearRespuesta()
-  await auth.usuarioActual({ cookies: { nr_sesion: 'token-invalido' } }, res)
+  await ejecutarUsuarioActual({ cookies: { nr_sesion: 'token-invalido' } }, res)
   assert.equal(res.statusCode, 401)
 })
 
 test('usuario actual: JWT expirado devuelve 401', async () => {
   const token = jwt.sign({ id_usuario: 1 }, SECRET_PRUEBAS, { expiresIn: -1 })
   const res = crearRespuesta()
-  await auth.usuarioActual({ cookies: { nr_sesion: token } }, res)
+  await ejecutarUsuarioActual({ cookies: { nr_sesion: token } }, res)
   assert.equal(res.statusCode, 401)
 })
 
 test('usuario actual: devuelve la cuenta existente sin hash', async () => {
   const usuario = await crearUsuario()
   const res = crearRespuesta()
-  await auth.usuarioActual(
+  await ejecutarUsuarioActual(
     { cookies: { nr_sesion: tokenValido(usuario.id_usuario) } },
     res
   )
@@ -378,45 +433,91 @@ test('usuario actual: devuelve la cuenta existente sin hash', async () => {
 
 test('usuario actual: cuenta eliminada devuelve 401', async () => {
   const res = crearRespuesta()
-  await auth.usuarioActual({ cookies: { nr_sesion: tokenValido(999) } }, res)
+  await ejecutarUsuarioActual({ cookies: { nr_sesion: tokenValido(999) } }, res)
   assert.equal(res.statusCode, 401)
 })
 
-test('logout: elimina la cookie de sesion', () => {
+test('logout: elimina la cookie y revoca la sesion', async () => {
+  const usuario = await crearUsuario()
+  const token = tokenValido(usuario.id_usuario)
+  const idSesion = jwt.decode(token).jti
   const res = crearRespuesta()
-  auth.cerrarSesion({}, res)
+
+  await auth.cerrarSesion({ cookies: { nr_sesion: token } }, res)
+
   assert.equal(res.statusCode, 200)
   assert.equal(res.cookieEliminada.nombre, 'nr_sesion')
   assert.equal(res.cookieEliminada.opciones.httpOnly, true)
+  assert.equal(sesionesActivas.has(idSesion), false)
+
+  const resReuso = crearRespuesta()
+  await ejecutarUsuarioActual({ cookies: { nr_sesion: token } }, resReuso)
+  assert.equal(resReuso.statusCode, 401)
+})
+
+test('logout: funciona sin cookie', async () => {
+  const res = crearRespuesta()
+  await auth.cerrarSesion({ cookies: {} }, res)
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.cookieEliminada.nombre, 'nr_sesion')
 })
 
 // MIDDLEWARE DE SESION.
-test('requerirSesion: bloquea solicitudes sin cookie', () => {
+test('requerirSesion: bloquea solicitudes sin cookie', async () => {
   const res = crearRespuesta()
   let paso = false
-  requerirSesion({ cookies: {} }, res, () => {
+  await requerirSesion({ cookies: {} }, res, () => {
     paso = true
   })
   assert.equal(res.statusCode, 401)
   assert.equal(paso, false)
 })
 
-test('requerirSesion: acepta JWT valido y coloca idUsuario', () => {
+test('requerirSesion: acepta JWT valido y coloca idUsuario', async () => {
   const req = { cookies: { nr_sesion: tokenValido(8) } }
   const res = crearRespuesta()
   let paso = false
-  requerirSesion(req, res, () => {
+  await requerirSesion(req, res, () => {
     paso = true
   })
   assert.equal(paso, true)
   assert.equal(req.idUsuario, 8)
 })
 
-test('requerirSesion: rechaza identificadores de usuario invalidos', () => {
+test('requerirSesion: rechaza identificadores de usuario invalidos', async () => {
   const token = tokenValido(0)
   const res = crearRespuesta()
   let paso = false
-  requerirSesion({ cookies: { nr_sesion: token } }, res, () => {
+  await requerirSesion({ cookies: { nr_sesion: token } }, res, () => {
+    paso = true
+  })
+  assert.equal(res.statusCode, 401)
+  assert.equal(paso, false)
+})
+
+test('requerirSesion: rechaza token valido sin sesion registrada', async () => {
+  const token = jwt.sign({ id_usuario: 8 }, SECRET_PRUEBAS, {
+    algorithm: 'HS256',
+    expiresIn: '2h',
+    jwtid: randomUUID()
+  })
+  const res = crearRespuesta()
+  let paso = false
+  await requerirSesion({ cookies: { nr_sesion: token } }, res, () => {
+    paso = true
+  })
+  assert.equal(res.statusCode, 401)
+  assert.equal(paso, false)
+})
+
+test('requerirSesion: rechaza JWT anterior sin jti', async () => {
+  const token = jwt.sign({ id_usuario: 8 }, SECRET_PRUEBAS, {
+    algorithm: 'HS256',
+    expiresIn: '2h'
+  })
+  const res = crearRespuesta()
+  let paso = false
+  await requerirSesion({ cookies: { nr_sesion: token } }, res, () => {
     paso = true
   })
   assert.equal(res.statusCode, 401)
