@@ -1,13 +1,21 @@
-// Prueba manual de integración: ejecutar con el backend encendido.
-// No crea usuarios: intenta iniciar sesión con una cuenta inexistente.
-// NOTA: agota temporalmente el cupo de login de tu IP local.
-const url = 'http://localhost:3001/api/login'
+const path = require('path')
+
+require('dotenv').config({
+  path: path.join(__dirname, '../.env')
+})
+
+const { puerto, origenFrontend } = require('../config')
+
+const url = `http://localhost:${puerto}/api/login`
 
 async function main () {
   for (let intento = 1; intento <= 11; intento++) {
     const respuesta = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: new URL(origenFrontend).origin
+      },
       body: JSON.stringify({
         correo: 'usuario-inexistente-para-prueba@example.invalid',
         contrasena: 'clave-invalida-de-prueba'
@@ -15,20 +23,14 @@ async function main () {
     })
 
     const cuerpo = await respuesta.json().catch(() => ({}))
+
     console.log(
-      `Intento ${intento}: HTTP ${respuesta.status} — ${cuerpo.mensaje || ''}`
+      `Intento ${intento}: HTTP ${respuesta.status} - ${cuerpo.mensaje || ''}`
     )
   }
-
-  console.log(
-    '\nEsperado: HTTP 401 en los primeros intentos y HTTP 429 al superar el límite.'
-  )
-  console.log(
-    'Si querés iniciar sesión ahora, reiniciá el backend local para limpiar el contador en memoria.'
-  )
 }
 
 main().catch(error => {
-  console.error('No se pudo completar la prueba:', error.message)
+  console.error('Error:', error.message)
   process.exitCode = 1
 })
