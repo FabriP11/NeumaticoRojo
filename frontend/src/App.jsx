@@ -30,6 +30,7 @@ const Registro = lazy(() => import("./pages/Registro"));
 const Login = lazy(() => import("./pages/Login"));
 import SesionMenu from "./components/SesionMenu";
 const MiPerfil = lazy(() => import("./pages/MiPerfil"));
+const Privacidad = lazy(() => import("./pages/Privacidad"));
 import FavoritosInicio from "./components/FavoritosInicio";
 import TablasInicio from "./components/TablasInicio";
 import Footer from "./components/Footer";
@@ -59,6 +60,7 @@ const titulosSecciones = {
   "/login": "Iniciar sesión",
   "/registro": "Registro",
   "/mi-perfil": "Mi perfil",
+  "/privacidad": "Privacidad",
 };
 
 function nombrePagina(ruta) {
@@ -528,6 +530,7 @@ function App() {
               <Route path="/registro" element={<Registro />} />
               <Route path="/login" element={<Login />} />
               <Route path="/mi-perfil" element={<MiPerfil />} />
+              <Route path="/privacidad" element={<Privacidad />} />
               <Route path="*" element={<PaginaNoEncontrada />} />
             </Routes>
           </Suspense>

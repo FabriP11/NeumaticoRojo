@@ -25,6 +25,7 @@ const esperado = [
   ['GET', '/api/resumen-sesiones'],
   ['GET', '/api/tablas-inicio'],
   ['GET', '/api/usuario-actual'],
+  ['DELETE', '/api/mi-cuenta'],
   ['POST', '/api/importar-calendario'],
   ['POST', '/api/importar-clasificaciones'],
   ['POST', '/api/importar-escuderias'],
@@ -46,7 +47,7 @@ const esperado = [
   ['PUT', '/api/notificaciones/canales']
 ]
 
-test('se mantienen los 38 endpoints actuales del servidor', () => {
+test('se mantienen los 39 endpoints actuales del servidor', () => {
   const obtenido = fs
     .readdirSync(rutas)
     .filter(x => x.endsWith('.js'))

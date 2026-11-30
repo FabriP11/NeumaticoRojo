@@ -104,6 +104,7 @@ app.use(require('./routes/resultados'))
 app.use(require('./routes/escuderias'))
 app.use(require('./routes/importaciones'))
 app.use(require('./routes/auth'))
+app.use(require('./routes/cuenta'))
 app.use(require('./routes/resumenes'))
 app.use(require('./routes/notificaciones'))
 

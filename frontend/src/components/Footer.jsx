@@ -1,4 +1,5 @@
-import { Mail, Code2 } from "lucide-react";
+import { Code2 } from "lucide-react";
+import { Link } from "react-router";
 import {
   FaGithub as Github,
   FaInstagram as Instagram,
@@ -15,11 +16,6 @@ const enlaces = [
     nombre: "LinkedIn",
     url: "https://www.linkedin.com/in/fabrip11/",
     Icono: Linkedin,
-  },
-  {
-    nombre: "Correo",
-    url: "mailto:fabricioponce2012@gmail.com",
-    Icono: Mail,
   },
   {
     nombre: "GitHub",
@@ -86,6 +82,10 @@ function Footer() {
               ))}
             </div>
           </div>
+        </div>
+
+        <div className="mt-7 text-center md:text-right">
+          <Link to="/privacidad" className="text-sm font-semibold text-[#bf140e] underline dark:text-[#ff8983]">Privacidad y datos personales</Link>
         </div>
 
         {/* INFORMACIÓN INFERIOR */}

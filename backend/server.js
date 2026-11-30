@@ -17,6 +17,15 @@ if (process.env.RECORDATORIOS_HABILITADOS === 'true') {
   console.log('Recordatorios por correo y Telegram habilitados según preferencias');
 }
 
+// Sincronizar tablas fuera de las solicitudes GET. Una sola réplica ejecutora.
+// En producción queda habilitado, salvo SINCRONIZAR_CLASIFICACIONES=false.
+if (process.env.NODE_ENV === 'production' &&
+    process.env.SINCRONIZAR_CLASIFICACIONES !== 'false') {
+  const { iniciarClasificacionesWorker } = require('./services/clasificacionesWorker');
+  iniciarClasificacionesWorker();
+  console.log('Actualización periódica de clasificaciones habilitada');
+}
+
 // El bot escucha /start para vincular cuentas. No envía avisos si el
 // programador de recordatorios está deshabilitado.
 if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {

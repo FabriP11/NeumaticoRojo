@@ -2,7 +2,7 @@
 // Se conservan las políticas de caché de las API deportivas públicas.
 const privadas = new Set([
   '/api/login', '/api/logout', '/api/registro',
-  '/api/usuario-actual', '/api/mi-avatar',
+  '/api/usuario-actual', '/api/mi-avatar', '/api/mi-cuenta',
   '/api/mis-favoritos', '/api/resumen-favoritos'
 ])
 

@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 
 const ZONA_ARGENTINA = "America/Argentina/Buenos_Aires";
+const AHORA_AL_CARGAR_MODULO = Date.now();
 
 const TIPOS_RESULTADO = {
   FirstPractice: "fp1",
@@ -245,7 +246,7 @@ function RaceWeekBanner({ onEstadoSemana }) {
   // null: mostrar automáticamente el GP de esta semana (o el siguiente).
   const [rondaSeleccionada, setRondaSeleccionada] = useState(null);
   const [direccionNavegacion, setDireccionNavegacion] = useState(1);
-  const [ahora, setAhora] = useState(Date.now());
+  const [ahora, setAhora] = useState(AHORA_AL_CARGAR_MODULO);
 
   // Misma consulta compartida con Calendario y Resultados.
   const calendario = useQuery({

@@ -478,6 +478,10 @@ function Registro() {
                 )}
               </button>
 
+              <p className="text-center text-xs leading-5 text-slate-600 dark:text-[#aaaab5]">
+                Antes de registrarte, consultá nuestra <Link to="/privacidad" className="font-bold underline">información de privacidad</Link>.
+              </p>
+
               {/* ENLACE AL LOGIN */}
               <p className="m-0 border-t border-slate-200 pt-6 text-center text-sm text-slate-600 dark:border-white/10 dark:text-[#aaaab5]">
                 ¿Ya tenés una cuenta?{" "}
