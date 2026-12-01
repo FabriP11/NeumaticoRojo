@@ -21,15 +21,20 @@ export default function FondoVideoGP({ esSemanaCarrera }) {
   }, []);
 
   useEffect(() => {
-    const escritorio = window.matchMedia("(min-width: 640px)");
+    // Solo escritorio real: tablet/móvil o ahorro de datos reciben el fondo estático.
+    const escritorio = window.matchMedia("(min-width: 1024px) and (hover: hover)");
+    const conexion = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     function actualizar() {
-      setMostrarVideo(esModoOscuro && escritorio.matches && !document.hidden && !reducirMovimiento);
+      const conexionLenta = conexion?.saveData || ["slow-2g", "2g", "3g"].includes(conexion?.effectiveType);
+      setMostrarVideo(esModoOscuro && escritorio.matches && !conexionLenta && !document.hidden && !reducirMovimiento);
     }
     actualizar();
     escritorio.addEventListener("change", actualizar);
+    conexion?.addEventListener?.("change", actualizar);
     document.addEventListener("visibilitychange", actualizar);
     return () => {
       escritorio.removeEventListener("change", actualizar);
+      conexion?.removeEventListener?.("change", actualizar);
       document.removeEventListener("visibilitychange", actualizar);
     };
   }, [esModoOscuro, reducirMovimiento]);

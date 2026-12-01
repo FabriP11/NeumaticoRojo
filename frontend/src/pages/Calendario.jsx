@@ -328,6 +328,7 @@ function Calendario() {
                         alt=""
                         loading="lazy"
                         decoding="async"
+                        fetchPriority="low"
                         className="h-full w-full scale-[1.06] object-cover object-center opacity-85 blur-[1.00px] transition-transform duration-500 group-hover:scale-[1.11] motion-reduce:transform-none dark:opacity-80"
                         onError={(evento) => {
                           evento.currentTarget.style.display = "none";

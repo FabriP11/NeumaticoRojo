@@ -1,6 +1,8 @@
 const pool = require('../models/db')
 const consultarJolpica = require('./jolpicaCache')
-const { sesionesCalendario, avisoPendiente } = require('./recordatoriosHorarios')
+const { avisoPendiente } = require('./recordatoriosHorarios')
+const { calendario } = require('./calendarioJolpica')
+const { obtenerSesionesRecordatorios } = require('./calendariosRecordatorios')
 const { enviarCorreo, destinatarioPermitido } = require('./recordatoriosCorreo')
 
 const TIPOS = new Set(['fp1', 'fp2', 'fp3', 'clasificacion_sprint', 'sprint', 'clasificacion', 'carrera'])
@@ -22,15 +24,6 @@ function claveEnvio (usuario, sesion) {
   return `nr-recordatorio-${usuario}-${sesion.temporada}-${sesion.ronda}-${sesion.tipo}`
 }
 
-async function calendario (temporada, servicioJolpica = consultarJolpica) {
-  const respuesta = await servicioJolpica(`https://api.jolpi.ca/ergast/f1/${temporada}.json?limit=100`)
-  if (!respuesta.ok) throw new Error(`Jolpica: HTTP ${respuesta.status}`)
-  const datos = await respuesta.json()
-  const carreras = datos?.MRData?.RaceTable?.Races
-  if (!Array.isArray(carreras) || !carreras.length) throw new Error('Jolpica no devolvió calendario')
-  return sesionesCalendario(carreras)
-}
-
 async function procesarRecordatorios ({
   ahora = new Date(), simular = false,
   conexion = pool, consultar = consultarJolpica,
@@ -44,19 +37,14 @@ async function procesarRecordatorios ({
       WHERE p.activo = 1 AND p.correo_activo = 1`
   )
   if (!usuarios.length) {
-    informar('Recordatorios: no hay usuarios suscriptos')
+    if (simular || mostrarProximos) informar('Recordatorios: no hay usuarios suscriptos')
     return { elegibles: 0, enviados: 0, errores: 0 }
   }
 
-  // Consultar solamente la temporada actual y, en diciembre, la siguiente si ya existe.
-  const temporadas = [ahora.getUTCFullYear()]
-  if (ahora.getUTCMonth() === 11) temporadas.push(ahora.getUTCFullYear() + 1)
-  const agendas = await Promise.allSettled(temporadas.map(anio => calendario(anio, consultar)))
-  const sesiones = agendas.filter(r => r.status === 'fulfilled').flatMap(r => r.value)
-  for (const resultado of agendas) {
-    if (resultado.status === 'rejected') console.warn('Recordatorios: calendario no disponible:', resultado.reason.message)
-  }
-  if (!sesiones.length) throw new Error('No se pudo consultar el calendario para los recordatorios')
+  const sesiones = await obtenerSesionesRecordatorios({
+    ahora,
+    consultarCalendario: (anio, opciones) => calendario(anio, consultar, opciones)
+  })
 
   const resultado = { elegibles: 0, enviados: 0, errores: 0 }
   for (const usuario of usuarios) {

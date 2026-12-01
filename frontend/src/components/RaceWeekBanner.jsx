@@ -1,5 +1,4 @@
 import {
-  AHORA_AL_CARGAR_MODULO,
   ZONA_ARGENTINA,
   TIPOS_RESULTADO,
   MINUTOS_ESTIMADOS_SESION,
@@ -13,6 +12,7 @@ import {
   columnasSesion,
 } from "../utils/raceWeekPresentacion";
 import { useEffect, useMemo, useState } from "react";
+import useRelojVisible from "../hooks/useRelojVisible";
 import { useQuery } from "@tanstack/react-query";
 import { crearFechaUTC, obtenerSesiones } from "../utils/sesionesF1";
 import {
@@ -47,7 +47,7 @@ function RaceWeekBanner({ onEstadoSemana }) {
   // null: mostrar automáticamente el GP de esta semana (o el siguiente).
   const [rondaSeleccionada, setRondaSeleccionada] = useState(null);
   const [direccionNavegacion, setDireccionNavegacion] = useState(1);
-  const [ahora, setAhora] = useState(AHORA_AL_CARGAR_MODULO);
+  const ahora = useRelojVisible(1000);
 
   // Misma consulta compartida con Calendario y Resultados.
   const calendario = useQuery({
@@ -66,15 +66,6 @@ function RaceWeekBanner({ onEstadoSemana }) {
   const carreras = calendario.data?.carreras ?? [];
   const cargando = !calendario.data && calendario.isPending;
   const error = !calendario.data && calendario.isError;
-
-  // Actualizar cuenta regresiva
-  useEffect(() => {
-    const intervalo = setInterval(() => {
-      setAhora(Date.now());
-    }, 1000);
-
-    return () => clearInterval(intervalo);
-  }, []);
 
   // Obtener inicio de la semana actual
   // tomando como referencia Argentina

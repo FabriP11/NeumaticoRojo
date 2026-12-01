@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "./context/AuthContext";
+import useRelojVisible from "./hooks/useRelojVisible";
 import RaceWeekBanner from "./components/RaceWeekBanner";
 import BuscadorGlobal from "./components/BuscadorGlobal";
 // Cargar las páginas secundarias solo cuando el usuario navega hacia ellas.
@@ -102,15 +103,7 @@ function Inicio() {
   // Recibimos del banner si hay un Gran Premio esta semana (hora argentina).
   const [esSemanaCarrera, setEsSemanaCarrera] = useState(null);
 
-  const [ahora, setAhora] = useState(Date.now());
-
-  useEffect(() => {
-    const intervalo = setInterval(() => {
-      setAhora(Date.now());
-    }, 10000);
-
-    return () => clearInterval(intervalo);
-  }, []);
+  const ahora = useRelojVisible(10000);
 
   const diaArgentina = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Argentina/Buenos_Aires",
@@ -303,6 +296,7 @@ function App() {
       </a>
       {/* BARRA SUPERIOR */}
       <header
+        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
         className={`sticky top-0 z-40 border-b border-[#dedfe5] backdrop-blur-xl transition-[background-color,box-shadow] duration-300 dark:border-white/10 ${
           headerConSombra
             ? "bg-white/90 shadow-[0_12px_30px_rgba(0,0,0,0.10)] dark:bg-[#15151d]/90 dark:shadow-[0_12px_30px_rgba(0,0,0,0.35)]"
@@ -443,6 +437,7 @@ function App() {
               role="dialog"
               aria-modal="true"
               aria-label="Menú de navegación"
+              style={{ paddingTop: "max(1.25rem, env(safe-area-inset-top))", paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
               className="fixed inset-y-0 right-0 z-[100] flex w-[min(88vw,390px)] flex-col overflow-y-auto border-l border-[#dedfe5] bg-[#fafbfc] p-5 shadow-2xl sm:p-7 dark:border-white/10 dark:bg-[#16171e]"
             >
               <div className="mb-7 flex items-center justify-between border-b border-[#dfe1e6] pb-5 dark:border-white/15">

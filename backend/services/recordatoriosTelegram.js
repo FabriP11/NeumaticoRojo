@@ -2,6 +2,7 @@ const pool = require('../models/db')
 const consultarJolpica = require('./jolpicaCache')
 const { avisoPendiente } = require('./recordatoriosHorarios')
 const { calendario, leerSesiones } = require('./recordatoriosProceso')
+const { obtenerSesionesRecordatorios } = require('./calendariosRecordatorios')
 const { enviarMensajeTelegram, habilitado } = require('./telegramBot')
 
 function fechaMySQL (fecha) {
@@ -34,11 +35,10 @@ async function procesarRecordatoriosTelegram ({
   )
   if (!usuarios.length) return { elegibles: 0, enviados: 0, errores: 0 }
 
-  const temporadas = [ahora.getUTCFullYear()]
-  if (ahora.getUTCMonth() === 11) temporadas.push(ahora.getUTCFullYear() + 1)
-  const agendas = await Promise.allSettled(temporadas.map(anio => calendario(anio, consultar)))
-  const sesiones = agendas.filter(item => item.status === 'fulfilled').flatMap(item => item.value)
-  if (!sesiones.length) throw new Error('Telegram: no se pudo consultar el calendario')
+  const sesiones = await obtenerSesionesRecordatorios({
+    ahora,
+    consultarCalendario: (anio, opciones) => calendario(anio, consultar, opciones)
+  })
 
   const resultado = { elegibles: 0, enviados: 0, errores: 0 }
   for (const usuario of usuarios) {
