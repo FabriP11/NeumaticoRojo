@@ -85,6 +85,7 @@ function Footer() {
         </div>
 
         <div className="mt-7 text-center md:text-right">
+          <Link to="/estado-datos" className="mr-5 text-sm font-semibold text-[#bf140e] underline dark:text-[#ff8983]">Estado de datos</Link>
           <Link to="/privacidad" className="text-sm font-semibold text-[#bf140e] underline dark:text-[#ff8983]">Privacidad y datos personales</Link>
         </div>
 

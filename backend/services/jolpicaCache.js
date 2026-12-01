@@ -252,6 +252,7 @@ function crearServicioJolpica ({ conexion, solicitar = (...args) => globalThis.f
         // 4xx auténticos: respetarlos; no mostrar datos antiguos como si existieran.
         return { datos: resultado, estado: 'MISS' }
       } catch (error) {
+        require('./incidencias').registrar('proveedor')
         if (respaldoValido(anterior, clave)) {
           guardarEnMemoria(clave, anterior)
           console.warn(`[Jolpica] Respaldo MySQL/memoria para ${direccion.pathname}: ${error.message}`)

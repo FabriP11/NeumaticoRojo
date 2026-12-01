@@ -18,7 +18,7 @@ test('rechaza caché privada en sesión, favoritos y notificaciones', () => {
     '/api/solicitar-verificacion-correo', '/api/verificar-correo',
     '/api/recuperar-contrasena', '/api/restablecer-contrasena', '/api/mis-favoritos', '/api/resumen-favoritos',
     '/api/notificaciones/preferencias', '/api/notificaciones/correo/prueba',
-    '/api/importar-resultados'
+    '/api/importar-resultados', '/api/admin/resumen'
   ]) {
     const { valores, avanzo } = cabeceras(ruta)
     assert.equal(valores['Cache-Control'], 'private, no-store, max-age=0')

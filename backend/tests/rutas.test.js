@@ -8,6 +8,9 @@ const rutas = path.join(__dirname, '..', 'routes')
 const esperado = [
   ['GET', '/'],
   ['GET', '/api/carreras'],
+  ['GET', '/api/admin/resumen'],
+  ['GET', '/api/comparativas'],
+  ['GET', '/api/estado-datos'],
   ['GET', '/api/buscar'],
   ['GET', '/api/clasificaciones'],
   ['GET', '/api/db-test'],
@@ -53,7 +56,7 @@ const esperado = [
   ['PUT', '/api/notificaciones/canales']
 ]
 
-test('se mantienen los 45 endpoints actuales del servidor', () => {
+test('se mantienen los 48 endpoints actuales del servidor', () => {
   const obtenido = fs
     .readdirSync(rutas)
     .filter(x => x.endsWith('.js'))

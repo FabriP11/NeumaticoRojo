@@ -5,6 +5,7 @@ async function consultarOpenF1 (ruta) {
   })
 
   if (!respuesta.ok) {
+    if (respuesta.status === 429 || respuesta.status >= 500) require('./incidencias').registrar('proveedor')
     throw new Error(`OpenF1 respondió ${respuesta.status}`)
   }
 

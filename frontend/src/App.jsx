@@ -11,6 +11,7 @@ import {
   Moon,
   Sun,
   Trophy,
+  GitCompareArrows,
   UsersRound,
   UserRound,
   X,
@@ -35,6 +36,9 @@ const Privacidad = lazy(() => import("./pages/Privacidad"));
 const RecuperarContrasena = lazy(() => import("./pages/RecuperarContrasena"));
 const RestablecerContrasena = lazy(() => import("./pages/RestablecerContrasena"));
 const VerificarCorreo = lazy(() => import("./pages/VerificarCorreo"));
+const Comparativas = lazy(() => import("./pages/Comparativas"));
+const EstadoDatos = lazy(() => import("./pages/EstadoDatos"));
+const Administracion = lazy(() => import("./pages/Administracion"));
 import FavoritosInicio from "./components/FavoritosInicio";
 import TablasInicio from "./components/TablasInicio";
 import Footer from "./components/Footer";
@@ -49,6 +53,7 @@ const enlacesNavegacion = [
   { ruta: "/clasificaciones", nombre: "Clasificaciones", Icono: Trophy },
   { ruta: "/pilotos", nombre: "Pilotos", Icono: UserRound },
   { ruta: "/escuderias", nombre: "Escuderías", Icono: UsersRound },
+  { ruta: "/comparativas", nombre: "Comparar", Icono: GitCompareArrows },
 ];
 
 // La barra inferior muestra los cuatro accesos principales y un botón «Más».
@@ -64,6 +69,9 @@ const titulosSecciones = {
   "/login": "Iniciar sesión",
   "/registro": "Registro",
   "/mi-perfil": "Mi perfil",
+  "/comparativas": "Comparativas",
+  "/estado-datos": "Estado de datos",
+  "/administracion": "Administración",
   "/privacidad": "Privacidad",
   "/recuperar-contrasena": "Recuperar contraseña",
   "/restablecer-contrasena": "Nueva contraseña",
@@ -197,7 +205,7 @@ function App() {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [headerConSombra, setHeaderConSombra] = useState(false);
   const [headerCompacto, setHeaderCompacto] = useState(false);
-  const seccionEnMas = ["/pilotos", "/escuderias", "/mi-perfil", "/login", "/registro"].some(
+  const seccionEnMas = ["/pilotos", "/escuderias", "/comparativas", "/mi-perfil", "/login", "/registro"].some(
     (ruta) => location.pathname === ruta || location.pathname.startsWith(`${ruta}/`),
   );
 
@@ -347,7 +355,7 @@ function App() {
                 to={enlace.ruta}
                 end={enlace.ruta === "/"}
                 className={({ isActive }) =>
-                  `relative rounded-lg px-2.5 py-3 font-nav text-[14px] font-bold no-underline transition-colors xl:px-3 xl:text-[15px] ${
+                  `relative ${enlace.ruta === "/comparativas" ? "hidden xl:block" : ""} rounded-lg px-2.5 py-3 font-nav text-[14px] font-bold no-underline transition-colors xl:px-3 xl:text-[15px] ${
                     isActive
                       ? "bg-[#e10600]/10 text-[#e10600] dark:bg-[#e10600]/15 dark:text-[#ff4c46]"
                       : "text-[#292b34] hover:bg-[#f0f1f4] hover:text-[#e10600] dark:text-[#e7e7eb] dark:hover:bg-white/10 dark:hover:text-white"
@@ -542,6 +550,9 @@ function App() {
               <Route path="/recuperar-contrasena" element={<RecuperarContrasena />} />
               <Route path="/restablecer-contrasena" element={<RestablecerContrasena />} />
               <Route path="/verificar-correo" element={<VerificarCorreo />} />
+              <Route path="/comparativas" element={<Comparativas />} />
+              <Route path="/estado-datos" element={<EstadoDatos />} />
+              <Route path="/administracion" element={<Administracion />} />
               <Route path="*" element={<PaginaNoEncontrada />} />
             </Routes>
           </Suspense>

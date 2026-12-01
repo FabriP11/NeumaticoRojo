@@ -184,6 +184,13 @@ function SesionMenu({ desplegarArriba = false }) {
               Mi perfil
             </Link>
 
+            {["admin", "administrador"].includes(usuario.rol) && (
+              <Link to="/administracion" onClick={() => setAbierto(false)}
+                className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-bold text-slate-700 no-underline hover:bg-slate-100 hover:text-[#e10600] dark:text-slate-200 dark:hover:bg-white/10">
+                Panel administrativo
+              </Link>
+            )}
+
             <div className="my-2 h-px bg-slate-200 dark:bg-white/10" />
 
             {/* Cerrar sesión */}

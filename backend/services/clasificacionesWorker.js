@@ -1,5 +1,6 @@
 const { temporadaActual } = require('../config/temporadas')
 const { conBloqueoMysql } = require('./bloqueoMysql')
+const incidencias = require('./incidencias')
 
 const INTERVALO_MS = 15 * 60 * 1000
 
@@ -20,6 +21,7 @@ function iniciarClasificacionesWorker () {
     } catch (error) {
       // No interrumpir el servidor web si falla Jolpica o MySQL.
       console.warn('Clasificaciones: actualización automática no disponible:', error.message)
+      incidencias.registrar('proveedor')
     } finally {
       ocupado = false
     }

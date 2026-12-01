@@ -1,6 +1,7 @@
 const { procesarRecordatorios } = require('./recordatoriosProceso')
 const { procesarRecordatoriosTelegram } = require('./recordatoriosTelegram')
 const { conBloqueoMysql } = require('./bloqueoMysql')
+const incidencias = require('./incidencias')
 
 // Se ejecuta dentro del servidor web únicamente cuando se habilita por .env.
 function iniciarRecordatorios () {
@@ -20,7 +21,9 @@ function iniciarRecordatorios () {
         for (const item of resultados) {
           if (item.status === 'rejected') {
             console.error('Recordatorios: canal no disponible:', item.reason.message)
+            incidencias.registrar('recordatorios')
           } else if (item.value.enviados || item.value.errores) {
+            if (item.value.errores > 0) incidencias.registrar('recordatorios')
             console.log(`Recordatorios: ${item.value.enviados} enviados, ${item.value.errores} errores`)
           }
         }
@@ -28,6 +31,7 @@ function iniciarRecordatorios () {
       if (!bloqueo.ejecutado) return
     } catch (error) {
       console.error('Recordatorios: no se pudo revisar:', error.message)
+      incidencias.registrar('recordatorios')
     } finally {
       ocupado = false
     }

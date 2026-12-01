@@ -11,7 +11,7 @@ const privadas = new Set([
 function noCachePrivada (req, res, next) {
   const ruta = req.path
   if (privadas.has(ruta) || ruta.startsWith('/api/notificaciones/') ||
-      ruta.startsWith('/api/importar-')) {
+      ruta.startsWith('/api/importar-') || ruta.startsWith('/api/admin/')) {
     res.setHeader('Cache-Control', 'private, no-store, max-age=0')
     res.setHeader('Pragma', 'no-cache')
   }
