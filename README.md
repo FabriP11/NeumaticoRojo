@@ -6,7 +6,7 @@ Plataforma web de resultados y estadísticas de Fórmula 1. Un proyecto personal
 
 ### 🌐 Visitar la web
 
-**[Neumático Rojo — Versión Beta](https://neumaticorojo-production.up.railway.app/)**
+**[Neumático Rojo — Versión Beta](https://neumaticorojo.com/)**
 
 La plataforma es de acceso público para consultar estadísticas y resultados. El registro de usuarios está disponible únicamente mediante código de invitación.
 
