@@ -1,9 +1,10 @@
+const { temporadaPorDefecto } = require('../../config/temporadas')
 // NeumaticoRojo — controlador importaciones/calendario.
 const pool = require('../../models/db')
 const consultarJolpica = require('../../services/jolpicaCache')
 
 const importarCalendario = async (req, res) => {
-  const temporada = req.query.temporada || '2025'
+  const temporada = req.query.temporada || temporadaPorDefecto()
   let conexion
 
   try {

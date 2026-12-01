@@ -1,6 +1,6 @@
 -- Ejecutar SOLO en MySQL LOCAL para probar la campanita.
 -- La base de Railway es independiente: allí se ejecutará al publicar.
-USE neumaticorojo;
+-- Seleccioná la base correcta y verificá SELECT DATABASE() antes de ejecutar.
 
 CREATE TABLE IF NOT EXISTS preferencias_notificaciones (
   id_usuario INT NOT NULL,

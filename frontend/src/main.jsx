@@ -10,6 +10,9 @@ import { AuthProvider } from "./context/AuthContext";
 import App from "./App.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import "./index.css";
+import { iniciarDiagnosticoRendimiento } from "./utils/medicionesRendimiento";
+
+iniciarDiagnosticoRendimiento();
 
 // Instalable: solo almacena el aviso sin conexión, nunca datos privados.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

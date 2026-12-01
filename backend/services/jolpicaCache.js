@@ -1,6 +1,7 @@
 // Caché de Jolpica: memoria para velocidad + MySQL para sobrevivir reinicios.
 // Los controladores siguen usando consultarJolpica(url) como siempre.
 const { createHash } = require('node:crypto')
+const { temporadaActual } = require('../config/temporadas')
 
 const CACHE_MAX_ENTRADAS = 250
 const CACHE_MAX_BYTES_RESPUESTA = 2 * 1024 * 1024
@@ -14,7 +15,7 @@ function duracionCache (url, ahora = Date.now()) {
   const ruta = new URL(url).pathname
   const anio = ruta.match(/\/f1\/(\d{4})(?:\/|\.json)/)?.[1]
 
-  if (anio && Number(anio) < new Date(ahora).getUTCFullYear()) return DIA
+  if (anio && Number(anio) < temporadaActual(new Date(ahora))) return DIA
   if (/\/f1\/drivers\/[^/]+\.json$/.test(ruta)) return DIA
   if (/\/(results|qualifying|sprint)\.json$/.test(ruta)) return 2 * MINUTO
   if (/standings\.json$/.test(ruta)) return 5 * MINUTO
@@ -27,7 +28,7 @@ function antiguedadMaximaRespaldo (url, ahora = Date.now()) {
   const ruta = new URL(url).pathname
   const anio = ruta.match(/\/f1\/(\d{4})(?:\/|\.json)/)?.[1]
 
-  if (anio && Number(anio) < new Date(ahora).getUTCFullYear()) return 180 * DIA
+  if (anio && Number(anio) < temporadaActual(new Date(ahora))) return 180 * DIA
   if (/\/f1\/drivers\/[^/]+\.json$/.test(ruta)) return 90 * DIA
   if (/\/(results|qualifying|sprint|driverstandings|constructorstandings)\.json$/.test(ruta)) return DIA
   return 14 * DIA // Calendario y listados de la temporada actual.

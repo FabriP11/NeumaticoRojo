@@ -6,7 +6,7 @@ Plataforma web de resultados y estadísticas de Fórmula 1. Un proyecto personal
 
 ### 🌐 Visitar la web
 
-**[Neumático Rojo — Versión Beta](https://neumaticorojo.com/)**
+**[Neumático Rojo](https://neumaticorojo.com/)**
 
 La plataforma es de acceso público para consultar estadísticas y resultados. El registro de usuarios está disponible únicamente mediante código de invitación.
 
@@ -17,7 +17,9 @@ La plataforma es de acceso público para consultar estadísticas y resultados. E
 - Clasificaciones de pilotos y constructores.
 - Estadísticas de temporadas desde 2020.
 - Cuentas de usuario con pilotos y escuderías favoritos.
-- Diseño adaptable con modos claro y oscuro.
+- Diseño adaptable con modos claro y oscuro, PWA y buscador global.
+- Recordatorios por correo y Telegram, recuperación de contraseña y verificación de correo.
+- Comparativas históricas, estado de datos y panel de diagnóstico administrativo.
 
 ### 🛠️ Tecnologías
 
@@ -33,7 +35,15 @@ La plataforma es de acceso público para consultar estadísticas y resultados. E
 
 ### 🚧 Estado del proyecto
 
-**En desarrollo.** La versión beta está disponible públicamente y continuará recibiendo mejoras, correcciones y nuevas funcionalidades.
+**En producción.** El desarrollo y las pruebas se realizan en `beta`; `main` despliega la versión estable en Railway.
+
+### Desarrollo y pruebas
+
+Desde la raíz: `npm ci --prefix backend`, `npm ci --prefix frontend`. En terminales separadas: `npm run dev --prefix backend` (3001), `npm run dev --prefix frontend` (5173). Configurar un `.env` local en backend, no subirlo a Git.
+
+Pruebas: `npm test --prefix backend`, `node --test frontend/src/utils/*.test.js` (Node 22), `npm run lint --prefix frontend` y `npm run build --prefix frontend`. Las mismas verificaciones se ejecutan en GitHub Actions.
+
+Base local: `neumaticorojo`; Railway: `railway`. Consultar [backend/leeme.md](backend/leeme.md) y [migraciones](backend/sql/migraciones/README.md).
 
 ### 👨‍💻 Desarrollador
 

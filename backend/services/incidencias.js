@@ -70,4 +70,13 @@ async function enviarAvisoAdmin (tipo, cantidad) {
 }
 
 const monitor = crearMonitor()
-module.exports = { ...monitor, crearMonitor }
+const persistencia = require('./incidenciasPersistentes').crearPersistencia()
+function registrar (tipo) {
+  monitor.registrar(tipo)
+  if (process.env.PERSISTENCIA_OPERATIVA_MYSQL === 'true') void persistencia.registrar(tipo)
+}
+async function resumenPersistente () {
+  const local = monitor.resumen()
+  return process.env.PERSISTENCIA_OPERATIVA_MYSQL === 'true' ? persistencia.resumen(local) : local
+}
+module.exports = { ...monitor, registrar, resumenPersistente, crearMonitor }

@@ -25,7 +25,7 @@ jobs:
       - name: Pruebas backend
         run: npm test --prefix backend
       - name: Pruebas utilidades frontend
-        run: node --test frontend/src/utils/sesionesF1.test.js
+        run: node --test frontend/src/utils/*.test.js
       - name: Lint frontend
         run: npm run lint --prefix frontend
       - name: Compilación frontend

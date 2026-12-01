@@ -33,3 +33,5 @@ if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
   iniciarBotTelegram();
   console.log('Bot de Telegram habilitado (vinculación)');
 }
+
+require('./services/limpiezaOperativa').iniciarLimpiezaOperativa();

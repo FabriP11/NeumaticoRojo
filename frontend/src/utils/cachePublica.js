@@ -1,4 +1,4 @@
-import { TEMPORADA_ACTUAL } from "./temporadas";
+import { TEMPORADA_ACTUAL } from "./temporadas.js";
 
 // Únicamente consultas públicas. Nunca persistir sesión, datos privados ni mutaciones.
 export const MINUTO = 60 * 1000;
