@@ -1,10 +1,12 @@
 const { Router } = require('express')
 const { rateLimit } = require('express-rate-limit')
+const { opcionesLimitesMysql } = require('../services/limitesMysql')
 const requerirSesion = require('../middlewares/requerirSesion')
 const { eliminarCuenta } = require('../controllers/cuenta')
 
 const router = Router()
 const limitarEliminacion = rateLimit({
+  ...opcionesLimitesMysql('eliminacion'),
   windowMs: 30 * 60 * 1000,
   limit: 5,
   keyGenerator: (req) => `cuenta:${req.idUsuario}`,

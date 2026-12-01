@@ -1,6 +1,7 @@
 // Esta respuesta no mide la disponibilidad en tiempo real de Jolpica.
 // Indica únicamente la fecha del último elemento guardado en la caché propia.
 const pool = require('../models/db')
+const { sincronizaciones } = require('../services/sincronizaciones')
 async function estadoDatos (req, res) {
   try {
     const [[jolpica], [temporadas]] = await Promise.all([
@@ -14,6 +15,7 @@ async function estadoDatos (req, res) {
     res.json({
       ultimoGuardadoCacheJolpica: ultimaCache,
       ultimaTemporadaImportada: temporadas?.ultimo_anio == null ? null : Number(temporadas.ultimo_anio),
+      sincronizacionesClasificaciones: await sincronizaciones(pool),
       advertencia: 'La fecha corresponde a nuestra caché, no a la publicación oficial de resultados.'
     })
   } catch (_) {

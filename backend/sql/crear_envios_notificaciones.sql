@@ -1,5 +1,5 @@
 -- Neumático Rojo: ejecutar primero en tu MySQL LOCAL, no en Railway.
-USE neumaticorojo;
+-- Seleccioná la base correcta y verificá SELECT DATABASE() antes de ejecutar.
 
 -- Una sola notificación por usuario, Gran Premio y sesión, sin duplicados.
 CREATE TABLE IF NOT EXISTS notificaciones_enviadas (

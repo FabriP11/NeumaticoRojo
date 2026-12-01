@@ -7,6 +7,12 @@
 
 html {
   min-height: 100%;
+  background-color: #f4f5f8;
+  color-scheme: light;
+}
+html.dark {
+  background-color: #101116;
+  color-scheme: dark;
 }
 
 body {
@@ -150,4 +156,12 @@ html.dark body {
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
+}
+
+/* Paquete 5: foco visible sobre fondos claros y oscuros. */
+html.dark :where(a, button, input, select, textarea, [role="button"]):focus-visible {
+  outline-color: #ff827d;
+}
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea):focus-visible { outline: 2px solid Highlight; }
 }

@@ -1,5 +1,6 @@
 const { temporadaActual } = require('../config/temporadas')
 const { sincronizarClasificaciones } = require('./importaciones/clasificaciones')
+const { conBloqueoMysql } = require('../services/bloqueoMysql')
 const model = require('../models/favoritos')
 
 async function temporadaFavoritosDisponible () {
@@ -116,7 +117,7 @@ const obtenerResumenFavoritos = async (req, res) => {
     // Ante un fallo externo, conservar los datos ya guardados en MySQL.
     if (temporada === String(temporadaActual())) {
       try {
-        await sincronizarClasificaciones(temporada)
+        await conBloqueoMysql('neumaticorojo:clasificaciones', () => sincronizarClasificaciones(temporada))
       } catch (error) {
         console.warn('Favoritos: se usarán los últimos datos guardados:', error.message)
       }

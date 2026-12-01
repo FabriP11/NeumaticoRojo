@@ -1,3 +1,4 @@
+const { temporadaPorDefecto } = require('../../config/temporadas')
 // NeumaticoRojo — importación de pilotos y función reutilizable.
 const pool = require('../../models/db')
 const consultarJolpica = require('../../services/jolpicaCache')
@@ -42,7 +43,7 @@ async function guardarPilotos (conexion, pilotos, { soloNuevos = false } = {}) {
 }
 
 const importarPilotos = async (req, res) => {
-  const temporada = req.query.temporada || '2025'
+  const temporada = req.query.temporada || temporadaPorDefecto()
   let conexion
 
   try {

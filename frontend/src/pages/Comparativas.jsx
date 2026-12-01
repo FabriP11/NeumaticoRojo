@@ -152,7 +152,7 @@ export default function Comparativas() {
             {primero && segundo && <p className="mt-4 font-nav text-sm text-slate-600 dark:text-slate-300">
               Diferencia de puntos: <strong>{Math.abs(primero.puntos - segundo.puntos).toLocaleString("es-AR")}</strong> · Diferencia de victorias: <strong>{Math.abs(primero.victorias - segundo.victorias)}</strong>
             </p>}
-            <p className="mt-3 font-nav text-xs text-slate-500 dark:text-slate-400">No se dispone de fecha de sincronización por clasificación; estos datos pueden ser provisionales.</p>
+            <p className="mt-3 font-nav text-xs text-slate-500 dark:text-slate-400">{data?.actualizadoEn ? `Última escritura de clasificaciones: ${new Date(data.actualizadoEn).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })} (Argentina).` : "Todavía no se registró una fecha de sincronización para esta temporada."}</p>
           </>
         )}
     </main>

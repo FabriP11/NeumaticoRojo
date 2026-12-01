@@ -1,4 +1,4 @@
-USE neumaticorojo;
+-- Seleccioná la base correcta y verificá SELECT DATABASE() antes de ejecutar.
 
 CREATE TABLE IF NOT EXISTS sesiones_usuarios (
     id_sesion CHAR(36)

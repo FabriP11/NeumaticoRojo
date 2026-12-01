@@ -1,5 +1,8 @@
+const { temporadaPorDefecto } = require('../../config/temporadas')
 // NeumaticoRojo — sincronización de clasificaciones con Jolpica y MySQL.
 const { createHash } = require('node:crypto')
+const { conBloqueoMysql } = require('../../services/bloqueoMysql')
+const { temporadaActual } = require('../../config/temporadas')
 const pool = require('../../models/db')
 const consultarJolpica = require('../../services/jolpicaCache')
 const { guardarPilotos } = require('./pilotos')
@@ -138,6 +141,14 @@ async function guardarEnMySQL (temporada, { pilotos, escuderias }) {
       )
     }
 
+    if (process.env.PERSISTENCIA_OPERATIVA_MYSQL === 'true') {
+      const momento = Date.now()
+      await conexion.execute(
+        `INSERT INTO sincronizaciones_clasificaciones (anio, actualizado_ms) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE actualizado_ms = ?`,
+        [Number(temporada), momento, momento]
+      )
+    }
     await conexion.commit()
   } catch (error) {
     await conexion.rollback()
@@ -203,13 +214,14 @@ function sincronizarClasificaciones (temporada, { forzar = false } = {}) {
 
 const importarClasificaciones = async (req, res) => {
   try {
-    const temporada = String(req.query.temporada || '2025')
-    if (!/^\d{4}$/.test(temporada)) {
+    const temporada = String(req.query.temporada || temporadaPorDefecto())
+    if (!/^\d{4}$/.test(temporada) || Number(temporada) < 2020 || Number(temporada) > temporadaActual() + 1) {
       return res.status(400).json({ mensaje: 'Temporada inválida' })
     }
 
-    const resultado = await sincronizarClasificaciones(temporada, { forzar: true })
-    return res.json({ mensaje: 'Clasificaciones guardadas correctamente', ...resultado })
+    const bloqueo = await conBloqueoMysql('neumaticorojo:clasificaciones', () => sincronizarClasificaciones(temporada, { forzar: true }))
+    if (!bloqueo.ejecutado) return res.status(409).json({ mensaje: 'Hay una sincronización en curso. Intentá nuevamente más tarde.' })
+    return res.json({ mensaje: 'Clasificaciones guardadas correctamente', ...bloqueo.resultado })
   } catch (error) {
     if (error.codigo === 'SIN_DATOS') {
       return res.status(404).json({ mensaje: 'No hay clasificaciones disponibles' })
