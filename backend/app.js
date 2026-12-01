@@ -76,6 +76,16 @@ app.use(verificarOrigen)
 app.use(require('./middlewares/noCachePrivada'))
 app.use(require('./middlewares/observabilidad'))
 
+// Los enlaces de recuperación/verificación llegan con un token en la URL.
+// No compartir esa URL en Referer ni permitir su almacenamiento por cachés.
+app.use((req, res, next) => {
+  if (req.path === '/restablecer-contrasena' || req.path === '/verificar-correo') {
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('Cache-Control', 'no-store')
+  }
+  next()
+})
+
 // En produccion React y Express comparten un unico dominio.
 const esProduccion = process.env.NODE_ENV === 'production'
 const carpetaFrontend = path.resolve(__dirname, '../frontend/dist')

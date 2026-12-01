@@ -1,18 +1,28 @@
-// Plantillas de seguridad: sin contraseñas ni tokens en logs.
 const DOMINIO = 'https://neumaticorojo.com'
+const URL_LOCAL = 'http://localhost:5173'
+
 function urlPublica () {
+  if (process.env.NODE_ENV !== 'production') {
+    return URL_LOCAL
+  }
+
   const valor = (process.env.PUBLIC_SITE_URL || DOMINIO).trim()
+
   if (valor !== DOMINIO && valor !== DOMINIO + '/') {
     throw new Error('PUBLIC_SITE_URL debe apuntar a https://neumaticorojo.com')
   }
+
   return DOMINIO
 }
 function prepararCorreoCuenta (tipo, token) {
-  const ruta = tipo === 'recuperacion' ? '/restablecer-contrasena' : '/verificar-correo'
-  const asunto = tipo === 'recuperacion'
-    ? 'Recuperá tu contraseña | Neumático Rojo'
-    : 'Verificá tu correo | Neumático Rojo'
-  const titulo = tipo === 'recuperacion' ? 'Restablecer contraseña' : 'Verificar correo'
+  const ruta =
+    tipo === 'recuperacion' ? '/restablecer-contrasena' : '/verificar-correo'
+  const asunto =
+    tipo === 'recuperacion'
+      ? 'Recuperá tu contraseña | Neumático Rojo'
+      : 'Verificá tu correo | Neumático Rojo'
+  const titulo =
+    tipo === 'recuperacion' ? 'Restablecer contraseña' : 'Verificar correo'
   const minutos = tipo === 'recuperacion' ? 30 : 60
   const enlace = `${urlPublica()}${ruta}?token=${encodeURIComponent(token)}`
   const texto = `${titulo}: ${enlace}. El enlace expira en ${minutos} minutos. Si no lo solicitaste, ignorá este correo.`
@@ -30,6 +40,17 @@ async function enviarCorreoCuenta (correo, tipo, token) {
     to: [correo],
     ...mensaje
   })
-  if (error) throw new Error('El proveedor de correo rechazó el envío')
+  if (error) {
+    console.error('Error de Resend:', {
+      statusCode: error.statusCode,
+      name: error.name,
+      message: String(error.message || '').replace(
+        /[^\s@]+@[^\s@]+\.[^\s@]+/g,
+        '[correo]'
+      )
+    })
+
+    throw new Error('El proveedor de correo rechazó el envío')
+  }
 }
 module.exports = { urlPublica, prepararCorreoCuenta, enviarCorreoCuenta }

@@ -2,6 +2,7 @@
 // Solo procesa chats privados; no se solicitan ni guardan teléfonos.
 const crypto = require('node:crypto')
 const pool = require('../models/db')
+const { conBloqueoMysql } = require('./bloqueoMysql')
 
 let nombreBot = null
 let revisando = false
@@ -207,7 +208,7 @@ function iniciarBotTelegram () {
     if (!activo || revisando) return
     revisando = true
     try {
-      await procesarActualizacionesTelegram()
+      await conBloqueoMysql('neumaticorojo:telegram', procesarActualizacionesTelegram)
     } catch (error) {
       console.error('Telegram: error de conexión o consulta:', error.message)
     } finally {

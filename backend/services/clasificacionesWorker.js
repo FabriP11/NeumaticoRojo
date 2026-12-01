@@ -1,4 +1,5 @@
 const { temporadaActual } = require('../config/temporadas')
+const { conBloqueoMysql } = require('./bloqueoMysql')
 
 const INTERVALO_MS = 15 * 60 * 1000
 
@@ -15,7 +16,7 @@ function iniciarClasificacionesWorker () {
     if (ocupado) return
     ocupado = true
     try {
-      await actualizarClasificaciones()
+      await conBloqueoMysql('neumaticorojo:clasificaciones', actualizarClasificaciones)
     } catch (error) {
       // No interrumpir el servidor web si falla Jolpica o MySQL.
       console.warn('Clasificaciones: actualización automática no disponible:', error.message)

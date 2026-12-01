@@ -1,9 +1,23 @@
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { LockKeyhole } from "lucide-react";
 export default function RestablecerContrasena() {
   const [params] = useSearchParams();
-  const token = params.get("token") || "";
+  const [token] = useState(() => params.get("token") || "");
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const recibido = params.get("token");
+    if (!recibido) return;
+    const sinToken = new URLSearchParams(params);
+    sinToken.delete("token");
+    navigate({
+      pathname: location.pathname,
+      search: sinToken.toString() ? `?${sinToken}` : "",
+      hash: location.hash,
+    }, { replace: true });
+  }, [params, navigate, location.pathname, location.hash]);
   const [contrasena, setContrasena] = useState("");
   const [confirmacion, setConfirmacion] = useState("");
   const [mensaje, setMensaje] = useState("");

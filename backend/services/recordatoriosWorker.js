@@ -1,5 +1,6 @@
 const { procesarRecordatorios } = require('./recordatoriosProceso')
 const { procesarRecordatoriosTelegram } = require('./recordatoriosTelegram')
+const { conBloqueoMysql } = require('./bloqueoMysql')
 
 // Se ejecuta dentro del servidor web únicamente cuando se habilita por .env.
 function iniciarRecordatorios () {
@@ -9,17 +10,22 @@ function iniciarRecordatorios () {
     ocupado = true
     try {
       // Ejecutarlos por separado: un fallo de correo no impide los avisos de Telegram.
-      const resultados = await Promise.allSettled([
-        procesarRecordatorios(),
-        procesarRecordatoriosTelegram()
-      ])
-      for (const item of resultados) {
-        if (item.status === 'rejected') {
-          console.error('Recordatorios: canal no disponible:', item.reason.message)
-        } else if (item.value.enviados || item.value.errores) {
-          console.log(`Recordatorios: ${item.value.enviados} enviados, ${item.value.errores} errores`)
+      const bloqueo = await conBloqueoMysql('neumaticorojo:recordatorios', async () => {
+        // El bloqueo abarca ambos canales y evita ejecuciones paralelas en
+        // réplicas diferentes sin alterar la idempotencia existente.
+        const resultados = await Promise.allSettled([
+          procesarRecordatorios(),
+          procesarRecordatoriosTelegram()
+        ])
+        for (const item of resultados) {
+          if (item.status === 'rejected') {
+            console.error('Recordatorios: canal no disponible:', item.reason.message)
+          } else if (item.value.enviados || item.value.errores) {
+            console.log(`Recordatorios: ${item.value.enviados} enviados, ${item.value.errores} errores`)
+          }
         }
-      }
+      })
+      if (!bloqueo.ejecutado) return
     } catch (error) {
       console.error('Recordatorios: no se pudo revisar:', error.message)
     } finally {
