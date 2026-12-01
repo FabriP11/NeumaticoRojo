@@ -1,5 +1,7 @@
+import { ESTILOS_PODIO_CARRERA, archivoBanderaPais } from "../utils/resultadosPresentacion";
+import BanderaFondoGP from "../components/resultados/BanderaFondoGP";
 import { TEMPORADAS, temporadaSeleccionada } from "../utils/temporadas";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DIA, MINUTO, META_PUBLICA, esGPConsolidado, esTemporadaHistorica, vigenciaCalendario } from "../utils/cachePublica";
 import { motion, useReducedMotion } from "motion/react";
@@ -20,113 +22,6 @@ import { obtenerColorEscuderia } from "../utils/coloresF1";
 import FotoPiloto from "../components/FotoPiloto";
 import { SkeletonFilas } from "../components/Skeletons";
 
-
-// Metales con luz superior y sombra interior: solo posiciones 1, 2 y 3 de Carrera.
-const ESTILOS_PODIO_CARRERA = {
-  1: {
-    background:
-      "radial-gradient(ellipse at 25% 15%, #fff0b0 0%, #d9a93b 46%, #80520b 100%)",
-    color: "#2b1c05",
-    borderColor: "#e6c66e",
-    boxShadow:
-      "inset 0 1px 2px rgba(255,255,255,.5), inset 0 -5px 9px rgba(63,37,0,.28)",
-  },
-  2: {
-    background:
-      "radial-gradient(ellipse at 25% 15%, #f8fbff 0%, #b9c1cc 46%, #727b8c 100%)",
-    color: "#222938",
-    borderColor: "#c9d0d9",
-    boxShadow:
-      "inset 0 1px 2px rgba(255,255,255,.65), inset 0 -5px 9px rgba(40,47,62,.26)",
-  },
-  3: {
-    background:
-      "radial-gradient(ellipse at 25% 15%, #f5c89e 0%, #be7547 46%, #704021 100%)",
-    color: "#2b160a",
-    borderColor: "#d49970",
-    boxShadow:
-      "inset 0 1px 2px rgba(255,255,255,.38), inset 0 -5px 9px rgba(55,25,7,.28)",
-  },
-};
-
-// La API de calendario devuelve el país en inglés. Se vincula con los
-// nombres de tus imágenes en frontend/public/banderas/.
-const BANDERAS_POR_PAIS = {
-  australia: "australia",
-  austria: "austria",
-  bahrain: "barein",
-  bahrein: "barein",
-  barein: "barein",
-  azerbaijan: "azerbaiyan",
-  belgium: "belgica",
-  brazil: "brasil",
-  brasil: "brasil",
-  canada: "canada",
-  china: "china",
-  hungary: "hungria",
-  italy: "italia",
-  japan: "japon",
-  malaysia: "malasia",
-  mexico: "mexico",
-  monaco: "monaco",
-  netherlands: "holanda",
-  holland: "holanda",
-  qatar: "qatar",
-  saudi_arabia: "arabia",
-  saudiarabia: "arabia",
-  arabia_saudita: "arabia",
-  singapore: "singapur",
-  spain: "españa",
-  united_arab_emirates: "emiratos",
-  uae: "emiratos",
-  united_kingdom: "reino_unido",
-  great_britain: "reino_unido",
-  uk: "reino_unido",
-  usa: "usa",
-  united_states: "usa",
-  united_states_of_america: "usa",
-};
-
-function archivoBanderaPais(pais) {
-  const clave = String(pais || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z]+/g, "_")
-    .replace(/^_|_$/g, "");
-  return BANDERAS_POR_PAIS[clave] || null;
-}
-
-// Windows oculta las extensiones en la captura. Se prueban los formatos
-// habituales sin cambiar el nombre ni el resto de la página.
-const EXTENSIONES_BANDERAS = ["avif", "webp", "png", "jpg", "jpeg"];
-
-function BanderaFondoGP({ archivo }) {
-  const [indice, setIndice] = useState(0);
-  const [lista, setLista] = useState(false);
-
-  if (!archivo || indice >= EXTENSIONES_BANDERAS.length) return null;
-
-  return (
-    <img
-      src={`/banderas/${archivo}.${EXTENSIONES_BANDERAS[indice]}`}
-      alt=""
-      aria-hidden="true"
-      decoding="async"
-      draggable="false"
-      style={{ objectPosition: "center 38%" }}
-      onLoad={() => setLista(true)}
-      onError={() => {
-        setLista(false);
-        setIndice((actual) => actual + 1);
-      }}
-      className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.06] object-cover saturate-75 blur-[1px] transition-opacity duration-300 dark:scale-100 dark:saturate-110 dark:brightness-110 dark:blur-none ${
-        lista ? "opacity-85 dark:opacity-90" : "opacity-0"
-      }`}
-    />
-  );
-}
 
 // Utilizamos los resúmenes reales del backend para habilitar una sesión.
 // No alcanza con que aparezca en el calendario ni con que haya pasado su horario.

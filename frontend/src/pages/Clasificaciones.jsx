@@ -1,3 +1,4 @@
+import { CODIGOS_NACIONALIDAD } from "../utils/nacionalidadesF1";
 import { TEMPORADAS, TEMPORADA_ACTUAL } from "../utils/temporadas";
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -20,60 +21,6 @@ import FotoPiloto from "../components/FotoPiloto";
 import NumeroAnimado from "../components/NumeroAnimado";
 import { SkeletonFilas } from "../components/Skeletons";
 
-
-// Nacionalidades que devuelve la API de F1 (Jolpica/Ergast).
-// Los códigos ISO permiten mostrar banderas pequeñas y rectangulares.
-const CODIGOS_NACIONALIDAD = {
-  american: "us",
-  australian: "au",
-  argentine: "ar",
-  argentinian: "ar",
-  austrian: "at",
-  belgian: "be",
-  brazilian: "br",
-  british: "gb",
-  canadian: "ca",
-  chinese: "cn",
-  danish: "dk",
-  dutch: "nl",
-  finnish: "fi",
-  french: "fr",
-  german: "de",
-  hungarian: "hu",
-  indian: "in",
-  indonesian: "id",
-  irish: "ie",
-  italian: "it",
-  japanese: "jp",
-  malaysian: "my",
-  mexican: "mx",
-  monegasque: "mc",
-  "new zealander": "nz",
-  "new zealand": "nz",
-  polish: "pl",
-  portuguese: "pt",
-  russian: "ru",
-  southafrican: "za",
-  "south african": "za",
-  spanish: "es",
-  swedish: "se",
-  swiss: "ch",
-  thai: "th",
-  turkish: "tr",
-  venezuelan: "ve",
-  // También se contemplan algunos nombres de países.
-  australia: "au",
-  brazil: "br",
-  france: "fr",
-  germany: "de",
-  italy: "it",
-  japan: "jp",
-  monaco: "mc",
-  netherlands: "nl",
-  spain: "es",
-  "united kingdom": "gb",
-  "united states": "us",
-};
 
 function BanderaRectangular({ nacionalidad }) {
   const clave = String(nacionalidad || "")
