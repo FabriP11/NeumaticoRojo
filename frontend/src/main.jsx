@@ -11,6 +11,13 @@ import App from "./App.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import "./index.css";
 
+// Instalable: solo almacena el aviso sin conexión, nunca datos privados.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+  });
+}
+
 // IndexedDB: solo información pública para evitar consultas repetidas tras cerrar el navegador.
 const CLAVE_CACHE = "neumaticorojo-publico-v1";
 const persister = {

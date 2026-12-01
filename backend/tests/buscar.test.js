@@ -1,0 +1,11 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { normalizarBusqueda } = require('../utils/busqueda')
+test('buscador valida longitud, caracteres y espacios', () => {
+  assert.equal(normalizarBusqueda('  Max   Verstappen '), 'Max Verstappen')
+  assert.equal(normalizarBusqueda('Álvaro'), 'Álvaro')
+  assert.equal(normalizarBusqueda('a'), null)
+  assert.equal(normalizarBusqueda('x'.repeat(61)), null)
+  assert.equal(normalizarBusqueda({ toString: () => 'abc' }), null)
+  assert.equal(normalizarBusqueda('<script>'), null)
+})

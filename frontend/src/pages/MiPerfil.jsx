@@ -28,6 +28,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { fetchConSesion } from "../utils/fetchConSesion";
 import EliminarCuenta from "../components/EliminarCuenta";
+import EstadoCorreo from "../components/EstadoCorreo";
 
 const TARJETA =
   "rounded-2xl border border-slate-200 bg-white shadow-[0_14px_35px_rgba(0,0,0,0.09)] dark:border-white/10 dark:bg-[#1b1c25] dark:shadow-[0_14px_35px_rgba(0,0,0,0.18)]";
@@ -452,6 +453,8 @@ function MiPerfil() {
             Volver al inicio
           </Link>
         </header>
+
+        <EstadoCorreo idUsuario={usuario.id_usuario} />
 
         {/* INFORMACIÓN DE LA CUENTA - RESUMEN COMPACTO */}
         <section

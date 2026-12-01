@@ -142,3 +142,12 @@ html.dark body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Etapa C: foco perceptible también en navegación y elementos compactos */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #e10600;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+}

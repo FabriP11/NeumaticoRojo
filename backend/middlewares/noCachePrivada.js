@@ -3,6 +3,8 @@
 const privadas = new Set([
   '/api/login', '/api/logout', '/api/registro',
   '/api/usuario-actual', '/api/mi-avatar', '/api/mi-cuenta',
+  '/api/correo-verificado', '/api/solicitar-verificacion-correo',
+  '/api/recuperar-contrasena', '/api/restablecer-contrasena', '/api/verificar-correo',
   '/api/mis-favoritos', '/api/resumen-favoritos'
 ])
 

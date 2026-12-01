@@ -260,6 +260,12 @@ function Login() {
                 )}
               </button>
 
+              <p className="mb-5 mt-3 text-center text-sm">
+                <Link to="/recuperar-contrasena" className="font-bold text-[#d3201a] dark:text-[#ff7772]">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </p>
+
               {/* ENLACE AL REGISTRO */}
               <p className="m-0 border-t border-slate-200 pt-6 text-center text-sm text-slate-600 dark:border-white/10 dark:text-[#aaaab5]">
                 ¿Todavía no tenés una cuenta?{" "}

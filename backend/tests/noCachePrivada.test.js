@@ -14,7 +14,9 @@ function cabeceras (ruta) {
 test('rechaza caché privada en sesión, favoritos y notificaciones', () => {
   for (const ruta of [
     '/api/usuario-actual', '/api/login', '/api/logout', '/api/registro',
-    '/api/mi-avatar', '/api/mi-cuenta', '/api/mis-favoritos', '/api/resumen-favoritos',
+    '/api/mi-avatar', '/api/mi-cuenta', '/api/correo-verificado',
+    '/api/solicitar-verificacion-correo', '/api/verificar-correo',
+    '/api/recuperar-contrasena', '/api/restablecer-contrasena', '/api/mis-favoritos', '/api/resumen-favoritos',
     '/api/notificaciones/preferencias', '/api/notificaciones/correo/prueba',
     '/api/importar-resultados'
   ]) {

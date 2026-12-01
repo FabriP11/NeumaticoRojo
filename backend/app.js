@@ -74,6 +74,7 @@ app.use(cookieParser())
 app.use(express.json())
 app.use(verificarOrigen)
 app.use(require('./middlewares/noCachePrivada'))
+app.use(require('./middlewares/observabilidad'))
 
 // En produccion React y Express comparten un unico dominio.
 const esProduccion = process.env.NODE_ENV === 'production'
@@ -98,6 +99,7 @@ if (esProduccion) {
 app.use(require('./routes/favoritos'))
 app.use(require('./routes/general'))
 app.use(require('./routes/calendario'))
+app.use(require('./routes/buscar'))
 app.use(require('./routes/clasificaciones'))
 app.use(require('./routes/pilotos'))
 app.use(require('./routes/resultados'))
@@ -105,6 +107,7 @@ app.use(require('./routes/escuderias'))
 app.use(require('./routes/importaciones'))
 app.use(require('./routes/auth'))
 app.use(require('./routes/cuenta'))
+app.use(require('./routes/seguridadCuenta'))
 app.use(require('./routes/resumenes'))
 app.use(require('./routes/notificaciones'))
 

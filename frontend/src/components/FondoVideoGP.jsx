@@ -65,7 +65,7 @@ export default function FondoVideoGP({ esSemanaCarrera }) {
           transition={{ duration: reducirMovimiento ? 0 : 0.55 }}
           className="absolute inset-0 h-full w-full object-cover"
         >
-          <source src="/videos/raceweek.mp4" type="video/mp4" />
+          <source src="/videos/raceweek-ligero.mp4" type="video/mp4" />
         </motion.video>
       )}
 

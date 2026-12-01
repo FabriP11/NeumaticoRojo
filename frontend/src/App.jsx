@@ -18,6 +18,7 @@ import {
 
 import { useAuth } from "./context/AuthContext";
 import RaceWeekBanner from "./components/RaceWeekBanner";
+import BuscadorGlobal from "./components/BuscadorGlobal";
 // Cargar las páginas secundarias solo cuando el usuario navega hacia ellas.
 const Calendario = lazy(() => import("./pages/Calendario"));
 const Clasificaciones = lazy(() => import("./pages/Clasificaciones"));
@@ -31,6 +32,9 @@ const Login = lazy(() => import("./pages/Login"));
 import SesionMenu from "./components/SesionMenu";
 const MiPerfil = lazy(() => import("./pages/MiPerfil"));
 const Privacidad = lazy(() => import("./pages/Privacidad"));
+const RecuperarContrasena = lazy(() => import("./pages/RecuperarContrasena"));
+const RestablecerContrasena = lazy(() => import("./pages/RestablecerContrasena"));
+const VerificarCorreo = lazy(() => import("./pages/VerificarCorreo"));
 import FavoritosInicio from "./components/FavoritosInicio";
 import TablasInicio from "./components/TablasInicio";
 import Footer from "./components/Footer";
@@ -61,6 +65,9 @@ const titulosSecciones = {
   "/registro": "Registro",
   "/mi-perfil": "Mi perfil",
   "/privacidad": "Privacidad",
+  "/recuperar-contrasena": "Recuperar contraseña",
+  "/restablecer-contrasena": "Nueva contraseña",
+  "/verificar-correo": "Verificar correo",
 };
 
 function nombrePagina(ruta) {
@@ -365,6 +372,7 @@ function App() {
 
           {/* TEMA, CUENTA Y MENÚ LATERAL */}
           <div className="flex shrink-0 items-center gap-2">
+            <BuscadorGlobal />
             <button
               type="button"
               onClick={() => setModoOscuro((anterior) => !anterior)}
@@ -531,6 +539,9 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/mi-perfil" element={<MiPerfil />} />
               <Route path="/privacidad" element={<Privacidad />} />
+              <Route path="/recuperar-contrasena" element={<RecuperarContrasena />} />
+              <Route path="/restablecer-contrasena" element={<RestablecerContrasena />} />
+              <Route path="/verificar-correo" element={<VerificarCorreo />} />
               <Route path="*" element={<PaginaNoEncontrada />} />
             </Routes>
           </Suspense>
@@ -566,7 +577,7 @@ function App() {
               end={ruta === "/"}
               aria-label={nombre}
               className={({ isActive }) =>
-                `flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl font-nav text-[10px] font-bold no-underline transition-transform active:scale-95 motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-[#e10600] ${
+                `flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl font-nav text-xs font-bold no-underline transition-transform active:scale-95 motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-[#e10600] ${
                   isActive
                     ? "text-[#d10702] dark:text-[#ff625c]"
                     : "text-[#666a75] dark:text-[#a8aab5]"
@@ -601,7 +612,7 @@ function App() {
             aria-label="Abrir más opciones"
             aria-expanded={menuAbierto}
             aria-controls="nr-menu-lateral"
-            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl font-nav text-[10px] font-bold transition-transform active:scale-95 motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-[#e10600] ${
+            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl font-nav text-xs font-bold transition-transform active:scale-95 motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-[#e10600] ${
               seccionEnMas || menuAbierto
                 ? "text-[#d10702] dark:text-[#ff625c]"
                 : "text-[#666a75] dark:text-[#a8aab5]"
