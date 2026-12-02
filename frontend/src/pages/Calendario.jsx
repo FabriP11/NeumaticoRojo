@@ -1,5 +1,5 @@
 import { TEMPORADAS, TEMPORADA_ACTUAL } from "../utils/temporadas";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { META_PUBLICA, vigenciaCalendario } from "../utils/cachePublica";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -189,7 +189,7 @@ function Calendario() {
   const cargando = !calendario.data && calendario.isPending;
   const error = !calendario.data && calendario.isError ? calendario.error?.message || "No se pudo cargar el calendario" : "";
 
-  const ahora = new Date();
+  const ahora = useMemo(() => new Date(), []);
   const proximaCarrera = carreras.find((carrera) => {
     const fecha = obtenerFecha(carrera);
     return fecha && fecha >= ahora;

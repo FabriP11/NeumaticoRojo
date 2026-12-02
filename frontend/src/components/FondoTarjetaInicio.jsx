@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 // Imagen decorativa para las tarjetas del Inicio.
 // Permite probar extensiones alternativas si el archivo no existe.
@@ -8,12 +8,8 @@ export default function FondoTarjetaInicio({
   adaptarTema = false,
   destacarFoto = false,
 }) {
-  const [indice, setIndice] = useState(0);
-
-  useEffect(() => {
-    setIndice(0);
-  }, [src]);
-
+  const [estadoRutas, setEstadoRutas] = useState({ src, indice: 0 });
+  const indice = estadoRutas.src === src ? estadoRutas.indice : 0;
   const rutas = [src, ...alternativas].filter(Boolean);
   const actual = rutas[indice];
 
@@ -29,7 +25,10 @@ export default function FondoTarjetaInicio({
           alt=""
           loading="lazy"
           decoding="async"
-          onError={() => setIndice((anterior) => anterior + 1)}
+          onError={() => setEstadoRutas({
+            src,
+            indice: indice + 1,
+          })}
           className={
             destacarFoto
               ? "h-full w-full scale-105 object-cover object-center brightness-110 saturate-110 blur-[1.2px] dark:brightness-100 dark:saturate-100 dark:blur-[0.8px]"

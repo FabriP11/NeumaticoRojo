@@ -196,13 +196,9 @@ const EXTENSIONES_LOGO = ["png", "avif", "webp", "jpg", "jpeg", "svg"];
 
 function LogoEscuderia({ id, nombre }) {
   const archivo = nombresLogo[id];
-  const [indice, setIndice] = useState(0);
-  const [fallo, setFallo] = useState(false);
-
-  useEffect(() => {
-    setIndice(0);
-    setFallo(false);
-  }, [id]);
+  const [estadoLogo, setEstadoLogo] = useState({ id, indice: 0, fallo: false });
+  const estadoVigente = estadoLogo.id === id ? estadoLogo : { id, indice: 0, fallo: false };
+  const { indice, fallo } = estadoVigente;
 
   if (!archivo || fallo) return null;
 
@@ -216,9 +212,9 @@ function LogoEscuderia({ id, nombre }) {
         decoding="async"
         onError={() => {
           if (indice + 1 < EXTENSIONES_LOGO.length) {
-            setIndice((anterior) => anterior + 1);
+            setEstadoLogo({ id, indice: indice + 1, fallo: false });
           } else {
-            setFallo(true);
+            setEstadoLogo({ id, indice, fallo: true });
           }
         }}
       />
@@ -229,9 +225,8 @@ function LogoEscuderia({ id, nombre }) {
 function AutoEscuderia({ id, nombre }) {
   const reducirMovimiento = useReducedMotion();
   const archivo = nombresAuto[id];
-  const [fallo, setFallo] = useState(false);
-
-  useEffect(() => setFallo(false), [id]);
+  const [estadoAuto, setEstadoAuto] = useState({ id, fallo: false });
+  const fallo = estadoAuto.id === id ? estadoAuto.fallo : false;
 
   if (!archivo || fallo) return null;
 
@@ -245,7 +240,7 @@ function AutoEscuderia({ id, nombre }) {
       className="pointer-events-none relative z-10 mx-auto block h-[155px] w-full max-w-[950px] object-contain drop-shadow-[0_15px_14px_rgba(0,0,0,0.30)] sm:h-[180px] lg:h-[205px]"
       loading="lazy"
       decoding="async"
-      onError={() => setFallo(true)}
+      onError={() => setEstadoAuto({ id, fallo: true })}
     />
   );
 }

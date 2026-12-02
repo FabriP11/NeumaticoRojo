@@ -88,7 +88,7 @@ function FavoritosInicio() {
       clearInterval(intervalo);
       document.removeEventListener("visibilitychange", alVolver);
     };
-  }, [usuario?.id_usuario]);
+  }, [usuario]);
 
   // No mostrar favoritos si no hay sesión iniciada.
   if (comprobandoSesion || !usuario) {

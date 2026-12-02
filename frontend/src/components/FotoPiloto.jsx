@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { UserRound } from "lucide-react";
+import { useState } from "react";
 
 // Los nombres corresponden a frontend/public/pilotos/*.avif.
 // Agregá nuevas entradas aquí cuando incorpores más fotografías.
@@ -95,11 +94,8 @@ function FotoPiloto({
     String(temporada) === "2026"
       ? obtenerArchivoPiloto(idPiloto, nombre)
       : null;
-  const [imagenFallida, setImagenFallida] = useState(false);
-
-  useEffect(() => {
-    setImagenFallida(false);
-  }, [archivo]);
+  const [archivoFallido, setArchivoFallido] = useState(null);
+  const imagenFallida = archivoFallido === archivo;
 
   return (
     <span
@@ -125,7 +121,7 @@ function FotoPiloto({
                 ? "scale-[1.9] object-[center_-16%]"
                 : "scale-[2] object-[center_-13%]"
           }`}
-          onError={() => setImagenFallida(true)}
+          onError={() => setArchivoFallido(archivo)}
         />
       )}
       {/* Relieve sutil sobre el retrato sin ocultar el color de la escudería. */}

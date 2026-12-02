@@ -159,12 +159,9 @@ function obtenerFondoEquipo(idEquipo, colorEquipo) {
 function ImagenPiloto({ idPiloto, nombre, idEquipo, temporada, numero }) {
   const archivo =
     temporada === "2026" ? obtenerArchivoPiloto(idPiloto, nombre) : null;
-  const [falloImagen, setFalloImagen] = useState(false);
+  const [archivoFallido, setArchivoFallido] = useState(null);
+  const falloImagen = archivoFallido === archivo;
   const colorEquipo = obtenerColorEscuderia(idEquipo);
-
-  useEffect(() => {
-    setFalloImagen(false);
-  }, [archivo]);
 
   return (
     <div
@@ -191,7 +188,7 @@ function ImagenPiloto({ idPiloto, nombre, idEquipo, temporada, numero }) {
               ? "object-contain object-top scale-[5] sm:scale-[3] sm:group-hover:scale-[3.10]"
               : "object-cover object-top group-hover:scale-[1.05]"
           }`}
-          onError={() => setFalloImagen(true)}
+          onError={() => setArchivoFallido(archivo)}
         />
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center text-white/80">

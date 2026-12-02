@@ -6,6 +6,8 @@ import {
   FaLinkedin as Linkedin,
 } from "react-icons/fa";
 
+const ANIO_ACTUAL = new Date().getFullYear();
+
 const enlaces = [
   {
     nombre: "Instagram",
@@ -92,7 +94,7 @@ function Footer() {
         {/* INFORMACIÓN INFERIOR */}
         <div className="mt-10 flex flex-col gap-3 border-t border-[#d3d6dd] pt-5 text-xs text-[#777b86] sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:text-[#9295a0]">
           <p>
-            © {new Date().getFullYear()} Neumático Rojo. Todos los derechos
+            © {ANIO_ACTUAL} Neumático Rojo. Todos los derechos
             reservados.
           </p>
 
