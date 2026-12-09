@@ -1,4 +1,4 @@
-import { seleccionarCarreras } from "../utils/seleccionRaceWeek";
+import { seleccionarCarreras, navegacionRaceWeek } from "../utils/seleccionRaceWeek";
 import {
   ZONA_ARGENTINA,
   TIPOS_RESULTADO,
@@ -43,21 +43,44 @@ import {
   MapPin,
 } from "lucide-react";
 
-function RaceWeekBanner({ onEstadoSemana }) {
+function RaceWeekBanner({ onEstadoSemana, onVistaHistorica }) {
   const ahora = useRelojVisible(30000);
   const estado = estadoPretemporada(ahora);
   const temporada = obtenerTemporadaActual(new Date(ahora));
+  // La navegación histórica no altera la fase real de la temporada.
+  const [faseHistorica, setFaseHistorica] = useState(null);
+  const viendoHistorico = Boolean(estado.fase && faseHistorica === estado.fase);
+  const abrirHistorico = () => setFaseHistorica(estado.fase);
+  const volverAlPresente = () => setFaseHistorica(null);
 
   useEffect(() => {
-    if (estado.fase === "tests") onEstadoSemana?.(false);
-  }, [estado.fase, onEstadoSemana]);
+    onVistaHistorica?.(viendoHistorico);
+  }, [viendoHistorico, onVistaHistorica]);
 
-  if (estado.fase === "tests") return <PretemporadaBanner estado={estado} />;
+  useEffect(() => {
+    if (estado.fase === "tests" || viendoHistorico) onEstadoSemana?.(false);
+  }, [estado.fase, viendoHistorico, onEstadoSemana]);
 
-  return <RaceWeekCarreras key={temporada} temporada={temporada} onEstadoSemana={onEstadoSemana} />;
+  if (viendoHistorico) {
+    const etiqueta = estado.fase === "tests" ? "Volver a pretemporada" : "Volver al calendario 2027";
+    return (
+      <>
+        <div className="flex justify-center px-3 pt-3">
+          <button type="button" onClick={volverAlPresente} className="inline-flex items-center gap-2 rounded-lg border border-[#d7dce6] bg-white px-3 py-2 font-nav text-xs font-bold text-[#b90000] transition-colors hover:border-[#e10600] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] dark:border-white/20 dark:bg-black/30 dark:text-[#ff7772] sm:text-sm">
+            {etiqueta}<ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <RaceWeekCarreras key="historico-2026" temporada="2026" historico onSiguienteTemporada={volverAlPresente} etiquetaSiguienteTemporada={etiqueta} />
+      </>
+    );
+  }
+
+  if (estado.fase === "tests") return <PretemporadaBanner estado={estado} onAnterior={abrirHistorico} />;
+
+  return <RaceWeekCarreras key={temporada} temporada={temporada} onEstadoSemana={onEstadoSemana} onAnteriorTemporada={estado.fase === "primer-gp" ? abrirHistorico : undefined} />;
 }
 
-function RaceWeekCarreras({ temporada, onEstadoSemana }) {
+function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnteriorTemporada, onSiguienteTemporada, etiquetaSiguienteTemporada }) {
   const reducirMovimiento = useReducedMotion();
   // El reloj sigue actualizado cada segundo sin reiniciar las animaciones.
   // null: mostrar automáticamente el GP de esta semana (o el siguiente).
@@ -79,13 +102,13 @@ function RaceWeekCarreras({ temporada, onEstadoSemana }) {
       return datos;
     },
     staleTime: vigenciaCalendario(temporada),
-    refetchInterval: consulta => estado.fase === "primer-gp" && !consulta.state.data?.carreras?.some(evento => String(evento.round) === "1" && evento.date) ? 30 * MINUTO : false,
+    refetchInterval: consulta => !historico && estado.fase === "primer-gp" && !consulta.state.data?.carreras?.some(evento => String(evento.round) === "1" && evento.date) ? 30 * MINUTO : false,
     meta: META_PUBLICA,
   });
   const carreras = calendario.data?.carreras ?? [];
   // Después de los tests, si el proveedor todavía no publicó la ronda 1, mostrar
   // las fechas oficiales sin inventar sesiones ni activar recordatorios.
-  const mostrarPrimerGP = estado.fase === "primer-gp" && !carreras.some(evento => String(evento.round) === "1" && evento.date);
+  const mostrarPrimerGP = !historico && estado.fase === "primer-gp" && !carreras.some(evento => String(evento.round) === "1" && evento.date);
   const cargando = !calendario.data && calendario.isPending;
   const error = !calendario.data && calendario.isError;
 
@@ -103,21 +126,21 @@ function RaceWeekCarreras({ temporada, onEstadoSemana }) {
   const indicePorDefecto = carrerasOrdenadas.findIndex(
     (evento) => evento === carreraPorDefecto,
   );
-  const indiceActual = indiceElegido >= 0 ? indiceElegido : indicePorDefecto;
+  const indiceActual = indiceElegido >= 0 ? indiceElegido : historico ? carrerasOrdenadas.length - 1 : indicePorDefecto;
   const carrera = carrerasOrdenadas[indiceActual] || null;
   // Se reutilizan las sesiones al actualizar el contador cada segundo.
   const sesionesCarrera = useMemo(
     () => (carrera ? obtenerSesiones(carrera) : []),
     [carrera],
   );
-  const hayAnterior = indiceActual > 0;
-  const haySiguiente =
-    indiceActual >= 0 && indiceActual < carrerasOrdenadas.length - 1;
+  const { anterior, siguiente } = navegacionRaceWeek(indiceActual, carrerasOrdenadas.length, Boolean(onAnteriorTemporada), Boolean(onSiguienteTemporada));
+  const hayAnterior = Boolean(anterior);
+  const haySiguiente = Boolean(siguiente);
 
   // Esta bandera representa la semana real, no la carrera seleccionada.
-  const esSemanaCarrera = Boolean(carreraSemana);
+  const esSemanaCarrera = !historico && Boolean(carreraSemana);
   const esCarreraActual = Boolean(
-    carreraSemana &&
+    !historico && carreraSemana &&
     carrera &&
     String(carreraSemana.round) === String(carrera.round),
   );
@@ -135,9 +158,14 @@ function RaceWeekCarreras({ temporada, onEstadoSemana }) {
     : proximaCarrera;
 
   function navegarCarrera(desplazamiento) {
-    const siguienteIndice = indiceActual + desplazamiento;
-    if (siguienteIndice < 0 || siguienteIndice >= carrerasOrdenadas.length)
+    const destino = desplazamiento < 0 ? anterior : siguiente;
+    if (destino === "temporada") {
+      if (desplazamiento < 0) onAnteriorTemporada?.();
+      else onSiguienteTemporada?.();
       return;
+    }
+    if (destino !== "gp") return;
+    const siguienteIndice = indiceActual + desplazamiento;
     setDireccionNavegacion(desplazamiento > 0 ? 1 : -1);
     setRondaSeleccionada(String(carrerasOrdenadas[siguienteIndice].round));
   }
@@ -302,7 +330,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana }) {
       : null;
 
   // La lógica de fechas, resultados y consultas permanece igual.
-  if (mostrarPrimerGP) return <PretemporadaBanner estado={estado} primerGP />;
+  if (mostrarPrimerGP) return <PretemporadaBanner estado={estado} primerGP onAnterior={onAnteriorTemporada} />;
 
   if (cargando) return <SkeletonRaceWeek />;
 
@@ -381,11 +409,11 @@ function RaceWeekCarreras({ temporada, onEstadoSemana }) {
           type="button"
           onClick={() => navegarCarrera(-1)}
           disabled={!hayAnterior}
-          aria-label="Ver Gran Premio anterior"
+          aria-label={anterior === "temporada" ? "Ver último Gran Premio de 2026" : "Ver Gran Premio anterior"}
           title={
-            hayAnterior
-              ? carrerasOrdenadas[indiceActual - 1].raceName
-              : "Primer Gran Premio"
+            anterior === "temporada"
+              ? "Último Gran Premio de 2026"
+              : anterior === "gp" ? carrerasOrdenadas[indiceActual - 1].raceName : "Primer Gran Premio"
           }
           className="inline-flex items-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 font-nav text-xs font-bold text-[#292d37] shadow-sm transition-colors hover:border-[#e10600] hover:bg-[#e10600] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#d7dce6] disabled:hover:bg-white/90 sm:text-sm dark:border-white/20 dark:bg-black/55 dark:text-white dark:shadow-none dark:hover:bg-[#e10600] dark:focus-visible:outline-white dark:disabled:hover:border-white/20 dark:disabled:hover:bg-black/55"
         >
@@ -393,25 +421,25 @@ function RaceWeekCarreras({ temporada, onEstadoSemana }) {
           <span className="hidden sm:inline">Anterior</span>
         </button>
         <span className="rounded-full border border-[#d7dce6] bg-white/85 px-3 py-1.5 font-nav text-xs font-semibold text-[#4b5364] backdrop-blur-sm dark:border-white/15 dark:bg-black/45 dark:text-white/85">
-          GP {indiceActual + 1} de {carrerasOrdenadas.length}
+          {historico ? "2026 · " : ""}GP {indiceActual + 1} de {carrerasOrdenadas.length}
         </span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => navegarCarrera(1)}
             disabled={!haySiguiente}
-            aria-label="Ver Gran Premio siguiente"
+            aria-label={siguiente === "temporada" ? etiquetaSiguienteTemporada : "Ver Gran Premio siguiente"}
             title={
-              haySiguiente
-                ? carrerasOrdenadas[indiceActual + 1].raceName
-                : "Último Gran Premio"
+              siguiente === "temporada"
+                ? etiquetaSiguienteTemporada
+                : siguiente === "gp" ? carrerasOrdenadas[indiceActual + 1].raceName : "Último Gran Premio"
             }
             className="inline-flex items-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 font-nav text-xs font-bold text-[#292d37] shadow-sm transition-colors hover:border-[#e10600] hover:bg-[#e10600] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#d7dce6] disabled:hover:bg-white/90 sm:text-sm dark:border-white/20 dark:bg-black/55 dark:text-white dark:shadow-none dark:hover:bg-[#e10600] dark:focus-visible:outline-white dark:disabled:hover:border-white/20 dark:disabled:hover:bg-black/55"
           >
             <span className="hidden sm:inline">Siguiente</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
-          <CampanitaRecordatorios carrera={carreraRecordatorios} />
+          {!historico && <CampanitaRecordatorios carrera={carreraRecordatorios} />}
         </div>
       </nav>
 

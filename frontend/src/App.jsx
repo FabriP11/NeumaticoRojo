@@ -105,7 +105,8 @@ function Inicio() {
   const [esSemanaCarrera, setEsSemanaCarrera] = useState(null);
 
   const ahora = useRelojVisible(10000);
-  const esPretemporada = estadoPretemporada(ahora).fase === "tests";
+  const [viendoHistorico, setViendoHistorico] = useState(false);
+  const esPretemporada = estadoPretemporada(ahora).fase === "tests" && !viendoHistorico;
 
   const diaArgentina = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Argentina/Buenos_Aires",
@@ -129,12 +130,12 @@ function Inicio() {
         >
           <div>
             <p className="mb-1 font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#e10600]">
-              {esPretemporada ? "FORMULA 1 · PRETEMPORADA" : esSemanaCarrera === true
+              {viendoHistorico ? "FORMULA 1 · HISTORIAL" : esPretemporada ? "FORMULA 1 · PRETEMPORADA" : esSemanaCarrera === true
                 ? "FORMULA 1 · RACE WEEK"
                 : "FORMULA 1 · CALENDARIO"}
             </p>
             <h2 className="m-0 font-racing text-2xl font-extrabold uppercase italic tracking-tight text-[#15151d] sm:text-3xl dark:text-white">
-              {esPretemporada ? "Pretemporada 2027" : esSemanaCarrera === null
+              {viendoHistorico ? "Temporada 2026" : esPretemporada ? "Pretemporada 2027" : esSemanaCarrera === null
                 ? "Calendario de Fórmula 1"
                 : esSemanaCarrera
                   ? esFinDeSemana
@@ -154,7 +155,7 @@ function Inicio() {
         </motion.div>
 
         <div className="w-full overflow-hidden rounded-2xl border border-[#d9dce3] bg-white shadow-[0_18px_60px_rgba(0,0,0,0.08)] dark:border-white/10 dark:bg-[#20212b] dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)]">
-          <RaceWeekBanner onEstadoSemana={setEsSemanaCarrera} />
+          <RaceWeekBanner onEstadoSemana={setEsSemanaCarrera} onVistaHistorica={setViendoHistorico} />
         </div>
       </section>
 

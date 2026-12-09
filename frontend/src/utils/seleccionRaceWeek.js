@@ -36,3 +36,12 @@ export function seleccionarCarreras(carrerasOrdenadas, ahora) {
 
   return { carreraSemana, proximaCarrera, carreraPorDefecto, diaSemana };
 }
+
+// Las flechas recorren primero las rondas y solo cruzan de vista en los extremos.
+export function navegacionRaceWeek(indice, total, anteriorTemporada = false, siguienteTemporada = false) {
+  if (indice < 0 || indice >= total) return { anterior: null, siguiente: null };
+  return {
+    anterior: indice > 0 ? "gp" : anteriorTemporada ? "temporada" : null,
+    siguiente: indice < total - 1 ? "gp" : siguienteTemporada ? "temporada" : null,
+  };
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarDays, Clock3, Flag, MapPin } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Flag, MapPin } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import FondoVideoGP from './FondoVideoGP';
 import { obtenerImagenCircuito } from '../utils/imagenesCircuitos';
@@ -24,7 +24,7 @@ function MapaBarein() {
   );
 }
 
-export default function PretemporadaBanner({ estado, primerGP = false }) {
+export default function PretemporadaBanner({ estado, primerGP = false, onAnterior }) {
   const reducirMovimiento = useReducedMotion();
   const dias = primerGP ? estado.diasHastaGP : estado.diasHastaTests;
   const jornadas = primerGP ? ['2027-03-12', '2027-03-13', '2027-03-14'].map((fecha, i) => ({ fecha, numero: i + 1, estado: fecha < estado.hoy ? 'Jornada pasada' : fecha === estado.hoy ? 'Hoy' : 'Próximamente' })) : estado.jornadas;
@@ -32,6 +32,17 @@ export default function PretemporadaBanner({ estado, primerGP = false }) {
   return (
     <motion.section initial={reducirMovimiento ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducirMovimiento ? 0 : 0.35 }} className="relative isolate w-full min-w-0 overflow-hidden rounded-2xl border border-[#dde1e9] bg-[#f4f5f9] p-3 text-[#171923] dark:border-0 dark:bg-[#0c0e16] dark:text-white sm:p-5" aria-label={primerGP ? 'Gran Premio de Baréin 2027' : 'Tests de pretemporada 2027'}>
       <FondoVideoGP esSemanaCarrera={false} />
+      {onAnterior && (
+        <nav className="relative z-20 mb-4 flex items-center justify-between gap-2" aria-label="Navegación entre Grandes Premios y pretemporada">
+          <button type="button" onClick={onAnterior} aria-label="Ver último Gran Premio de 2026" title="Último Gran Premio de 2026" className="inline-flex items-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 font-nav text-xs font-bold text-[#292d37] shadow-sm transition-colors hover:border-[#e10600] hover:bg-[#e10600] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] sm:text-sm dark:border-white/20 dark:bg-black/55 dark:text-white dark:shadow-none dark:hover:bg-[#e10600] dark:focus-visible:outline-white">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Anterior</span>
+          </button>
+          <span className="rounded-full border border-[#d7dce6] bg-white/85 px-3 py-1.5 text-center font-nav text-xs font-semibold dark:border-white/15 dark:bg-black/45">{primerGP ? 'GP 1 · 2027' : 'Tests · 2027'}</span>
+          <button type="button" disabled aria-label="No hay evento siguiente" className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 font-nav text-xs font-bold opacity-35 sm:text-sm dark:border-white/20 dark:bg-black/55">
+            <span className="hidden sm:inline">Siguiente</span><ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </nav>
+      )}
       <div className="relative z-10 mb-4 flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 rounded-full bg-[#e10600] px-4 py-2 font-nav text-xs font-bold uppercase tracking-wider text-white sm:text-sm"><Flag className="h-4 w-4" aria-hidden="true" />{enFecha ? (primerGP ? 'Fin de semana programado' : 'Semana de tests') : 'Próximamente'}</span>
         <span className="rounded-full border border-[#d7dce6] bg-white/85 px-3 py-1.5 font-nav text-xs font-semibold dark:border-white/15 dark:bg-black/45">{primerGP ? 'Ronda 1 · 2027' : 'Pretemporada 2027'}</span>
