@@ -63,16 +63,7 @@ function RaceWeekBanner({ onEstadoSemana, onVistaHistorica }) {
 
   if (viendoHistorico) {
     const etiqueta = estado.fase === "tests" ? "Volver a pretemporada" : "Volver al calendario 2027";
-    return (
-      <>
-        <div className="flex justify-center px-3 pt-3">
-          <button type="button" onClick={volverAlPresente} className="inline-flex items-center gap-2 rounded-lg border border-[#d7dce6] bg-white px-3 py-2 font-nav text-xs font-bold text-[#b90000] transition-colors hover:border-[#e10600] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] dark:border-white/20 dark:bg-black/30 dark:text-[#ff7772] sm:text-sm">
-            {etiqueta}<ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-        <RaceWeekCarreras key="historico-2026" temporada="2026" historico onSiguienteTemporada={volverAlPresente} etiquetaSiguienteTemporada={etiqueta} />
-      </>
-    );
+    return <RaceWeekCarreras key="historico-2026" temporada="2026" historico onSiguienteTemporada={volverAlPresente} etiquetaSiguienteTemporada={etiqueta} />;
   }
 
   if (estado.fase === "tests") return <PretemporadaBanner estado={estado} onAnterior={abrirHistorico} />;
@@ -332,10 +323,34 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
   // La lógica de fechas, resultados y consultas permanece igual.
   if (mostrarPrimerGP) return <PretemporadaBanner estado={estado} primerGP onAnterior={onAnteriorTemporada} />;
 
-  if (cargando) return <SkeletonRaceWeek />;
+  const botonVolver = historico && onSiguienteTemporada ? (
+    <button
+      type="button"
+      onClick={onSiguienteTemporada}
+      aria-label={etiquetaSiguienteTemporada}
+      title={etiquetaSiguienteTemporada}
+      className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 text-center font-nav text-xs font-bold leading-tight text-[#b90000] shadow-sm transition-colors hover:border-[#e10600] hover:bg-[#e10600] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] sm:text-sm dark:border-white/20 dark:bg-black/55 dark:text-[#ff7772] dark:shadow-none dark:hover:bg-[#e10600] dark:hover:text-white dark:focus-visible:outline-white"
+    >
+      <span className="hidden sm:inline">{etiquetaSiguienteTemporada}</span>
+      <span className="sm:hidden">{etiquetaSiguienteTemporada === "Volver a pretemporada" ? "Pretemporada" : "Calendario 2027"}</span>
+      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+    </button>
+  ) : null;
+
+  // Conservar una salida del historial aunque falle o todavía cargue el calendario.
+  function conRetornoHistorico(contenido) {
+    return botonVolver ? (
+      <div className="flex flex-col items-stretch gap-3 rounded-2xl p-3">
+        <div className="flex justify-center">{botonVolver}</div>
+        {contenido}
+      </div>
+    ) : contenido;
+  }
+
+  if (cargando) return conRetornoHistorico(<SkeletonRaceWeek />);
 
   if (error) {
-    return (
+    return conRetornoHistorico(
       <div className={cajaMensaje} role="alert">
         <AlertCircle
           className="mx-auto mb-3 h-6 w-6 text-[#e10600]"
@@ -347,7 +362,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
   }
 
   if (!carrera) {
-    return (
+    return conRetornoHistorico(
       <div className={cajaMensaje}>
         <CalendarDays
           className="mx-auto mb-3 h-6 w-6 text-[#e10600]"
@@ -420,9 +435,12 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">Anterior</span>
         </button>
-        <span className="rounded-full border border-[#d7dce6] bg-white/85 px-3 py-1.5 font-nav text-xs font-semibold text-[#4b5364] backdrop-blur-sm dark:border-white/15 dark:bg-black/45 dark:text-white/85">
-          {historico ? "2026 · " : ""}GP {indiceActual + 1} de {carrerasOrdenadas.length}
-        </span>
+        <div className={botonVolver ? "flex min-w-0 flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:flex-wrap" : "flex min-w-0 items-center justify-center"}>
+          <span className="rounded-full border border-[#d7dce6] bg-white/85 px-3 py-1.5 text-center font-nav text-xs font-semibold text-[#4b5364] backdrop-blur-sm dark:border-white/15 dark:bg-black/45 dark:text-white/85">
+            {historico ? "2026 · " : ""}GP {indiceActual + 1} de {carrerasOrdenadas.length}
+          </span>
+          {botonVolver}
+        </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
