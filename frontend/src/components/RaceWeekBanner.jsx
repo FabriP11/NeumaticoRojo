@@ -22,7 +22,9 @@ import {
   esGPConsolidado,
   vigenciaCalendario,
 } from "../utils/cachePublica";
-import { TEMPORADA_ACTUAL } from "../utils/temporadas";
+import { obtenerTemporadaActual } from "../utils/temporadas";
+import { estadoPretemporada } from "../utils/pretemporada2027";
+import PretemporadaBanner from "./PretemporadaBanner";
 import { obtenerImagenCircuito } from "../utils/imagenesCircuitos";
 import { Link } from "react-router";
 import { obtenerColorEscuderia } from "../utils/coloresF1";
@@ -42,6 +44,20 @@ import {
 } from "lucide-react";
 
 function RaceWeekBanner({ onEstadoSemana }) {
+  const ahora = useRelojVisible(30000);
+  const estado = estadoPretemporada(ahora);
+  const temporada = obtenerTemporadaActual(new Date(ahora));
+
+  useEffect(() => {
+    if (estado.fase === "tests") onEstadoSemana?.(false);
+  }, [estado.fase, onEstadoSemana]);
+
+  if (estado.fase === "tests") return <PretemporadaBanner estado={estado} />;
+
+  return <RaceWeekCarreras key={temporada} temporada={temporada} onEstadoSemana={onEstadoSemana} />;
+}
+
+function RaceWeekCarreras({ temporada, onEstadoSemana }) {
   const reducirMovimiento = useReducedMotion();
   // El reloj sigue actualizado cada segundo sin reiniciar las animaciones.
   // null: mostrar automáticamente el GP de esta semana (o el siguiente).
@@ -49,21 +65,27 @@ function RaceWeekBanner({ onEstadoSemana }) {
   const [direccionNavegacion, setDireccionNavegacion] = useState(1);
   const ahora = useRelojVisible(1000);
 
+  const estado = estadoPretemporada(ahora);
+
   // Misma consulta compartida con Calendario y Resultados.
   const calendario = useQuery({
-    queryKey: ["publico", "carreras", TEMPORADA_ACTUAL],
+    queryKey: ["publico", "carreras", temporada],
     queryFn: async ({ signal }) => {
-      const respuesta = await fetch(`/api/carreras?temporada=${TEMPORADA_ACTUAL}`, { signal });
+      const respuesta = await fetch(`/api/carreras?temporada=${temporada}`, { signal });
       if (!respuesta.ok) throw new Error("No se pudo consultar el calendario");
       const datos = await respuesta.json();
       if (!Array.isArray(datos?.carreras))
         throw new Error("Formato de calendario incorrecto");
       return datos;
     },
-    staleTime: vigenciaCalendario(TEMPORADA_ACTUAL),
+    staleTime: vigenciaCalendario(temporada),
+    refetchInterval: consulta => estado.fase === "primer-gp" && !consulta.state.data?.carreras?.some(evento => String(evento.round) === "1" && evento.date) ? 30 * MINUTO : false,
     meta: META_PUBLICA,
   });
   const carreras = calendario.data?.carreras ?? [];
+  // Después de los tests, si el proveedor todavía no publicó la ronda 1, mostrar
+  // las fechas oficiales sin inventar sesiones ni activar recordatorios.
+  const mostrarPrimerGP = estado.fase === "primer-gp" && !carreras.some(evento => String(evento.round) === "1" && evento.date);
   const cargando = !calendario.data && calendario.isPending;
   const error = !calendario.data && calendario.isError;
 
@@ -123,15 +145,17 @@ function RaceWeekBanner({ onEstadoSemana }) {
   // Comunicar al Inicio el estado real del calendario, sin una segunda consulta.
   // null indica que todavía se está cargando o no hay datos válidos.
   useEffect(() => {
-    if (cargando || error || carreras.length === 0) {
+    if (mostrarPrimerGP) {
+      onEstadoSemana?.(false);
+    } else if (cargando || error || carreras.length === 0) {
       onEstadoSemana?.(null);
     } else {
       onEstadoSemana?.(esSemanaCarrera);
     }
-  }, [cargando, error, carreras.length, esSemanaCarrera, onEstadoSemana]);
+  }, [mostrarPrimerGP, cargando, error, carreras.length, esSemanaCarrera, onEstadoSemana]);
 
   // Datos del Gran Premio seleccionado
-  const temporadaCarrera = carrera?.season || TEMPORADA_ACTUAL;
+  const temporadaCarrera = carrera?.season || temporada;
   const rondaCarrera = carrera?.round;
   const fechaGP = carrera?.date;
 
@@ -167,8 +191,10 @@ function RaceWeekBanner({ onEstadoSemana }) {
       String(rondaCarrera),
     ],
     enabled:
-      Boolean(rondaCarrera) &&
-      (primeraSesionResultados === null || ahora >= primeraSesionResultados),
+      !mostrarPrimerGP && Boolean(rondaCarrera) &&
+      (primeraSesionResultados === null
+        ? Boolean(fechaGP && new Date(ahora).toISOString().slice(0, 10) > fechaGP)
+        : ahora >= primeraSesionResultados),
     queryFn: async ({ signal }) => {
       const respuesta = await fetch(
         `/api/resumen-sesiones?temporada=${temporadaCarrera}&ronda=${rondaCarrera}`,
@@ -229,7 +255,7 @@ function RaceWeekBanner({ onEstadoSemana }) {
       fechaGP,
       practicasHabilitadas.length,
     ],
-    enabled: Boolean(fechaGP && carrera && practicasHabilitadas.length > 0),
+    enabled: !mostrarPrimerGP && Boolean(fechaGP && carrera && practicasHabilitadas.length > 0),
     queryFn: async ({ signal }) => {
       const respuesta = await fetch(
         `/api/resumen-practicas?temporada=${temporadaCarrera}&fecha=${fechaGP}`,
@@ -276,6 +302,8 @@ function RaceWeekBanner({ onEstadoSemana }) {
       : null;
 
   // La lógica de fechas, resultados y consultas permanece igual.
+  if (mostrarPrimerGP) return <PretemporadaBanner estado={estado} primerGP />;
+
   if (cargando) return <SkeletonRaceWeek />;
 
   if (error) {
@@ -329,7 +357,9 @@ function RaceWeekBanner({ onEstadoSemana }) {
   const fechaCarrera =
     crearFechaUTC(carrera.date, carrera.time) ||
     new Date(`${carrera.date}T12:00:00Z`);
-  const carreraPasada = fechaCarrera.getTime() + 2 * 60 * 60 * 1000 < ahora;
+  const carreraPasada = crearFechaUTC(carrera.date, carrera.time)
+    ? fechaCarrera.getTime() + 2 * HORA < ahora
+    : new Date(ahora).toISOString().slice(0, 10) > carrera.date;
 
   const imagenCircuito = obtenerImagenCircuito(carrera.Circuit?.circuitId);
   const pais = carrera.Circuit?.Location?.country;

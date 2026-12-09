@@ -20,6 +20,7 @@ import {
 import { useAuth } from "./context/AuthContext";
 import useRelojVisible from "./hooks/useRelojVisible";
 import RaceWeekBanner from "./components/RaceWeekBanner";
+import { estadoPretemporada } from "./utils/pretemporada2027";
 import BuscadorGlobal from "./components/BuscadorGlobal";
 // Cargar las páginas secundarias solo cuando el usuario navega hacia ellas.
 const Calendario = lazy(() => import("./pages/Calendario"));
@@ -104,6 +105,7 @@ function Inicio() {
   const [esSemanaCarrera, setEsSemanaCarrera] = useState(null);
 
   const ahora = useRelojVisible(10000);
+  const esPretemporada = estadoPretemporada(ahora).fase === "tests";
 
   const diaArgentina = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Argentina/Buenos_Aires",
@@ -127,12 +129,12 @@ function Inicio() {
         >
           <div>
             <p className="mb-1 font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#e10600]">
-              {esSemanaCarrera === true
+              {esPretemporada ? "FORMULA 1 · PRETEMPORADA" : esSemanaCarrera === true
                 ? "FORMULA 1 · RACE WEEK"
                 : "FORMULA 1 · CALENDARIO"}
             </p>
             <h2 className="m-0 font-racing text-2xl font-extrabold uppercase italic tracking-tight text-[#15151d] sm:text-3xl dark:text-white">
-              {esSemanaCarrera === null
+              {esPretemporada ? "Pretemporada 2027" : esSemanaCarrera === null
                 ? "Calendario de Fórmula 1"
                 : esSemanaCarrera
                   ? esFinDeSemana
@@ -147,7 +149,7 @@ function Inicio() {
               className="h-4 w-4 text-[#e10600]"
               aria-hidden="true"
             />
-            Horarios de Argentina
+            {esPretemporada ? "Horarios a confirmar" : "Horarios de Argentina"}
           </span>
         </motion.div>
 

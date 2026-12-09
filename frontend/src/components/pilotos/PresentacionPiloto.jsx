@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { Globe2, UserRound } from "lucide-react";
-import { obtenerArchivoPiloto } from "../FotoPiloto";
+
 
 // Banderas pequeñas, sin fondo ni cápsula, como en Clasificaciones.
 const CODIGOS_NACIONALIDAD = {
@@ -169,7 +169,7 @@ export function formatearPuestoMovil(valor) {
   return sufijos[numero] ? `${numero}${sufijos[numero]}` : `${numero}°`;
 }
 
-// Acabado metálico inspirado en los degradados de los avatares: solo puesto final en móvil.
+// Acabado metálico compartido por el puesto final en móvil y escritorio.
 export const ESTILOS_PODIO_HISTORIAL = {
   1: {
     background:
@@ -223,20 +223,12 @@ export function obtenerFondoEquipo(idEquipo, color) {
   return `linear-gradient(115deg, ${inicio} 0%, ${fin} 100%)`;
 }
 
-// Los retratos 2026 se encuentran en frontend/public/pilotos/2026/*.avif.
-// No se muestran fotos de 2026 al consultar temporadas anteriores.
-export function RetratoPiloto({ idPiloto, nombre, temporada, reducirMovimiento }) {
-  const archivo =
-    String(temporada) === "2026"
-      ? obtenerArchivoPiloto(idPiloto, nombre)
-      : null;
-  const [falloImagen, setFalloImagen] = useState(false);
-
-  useEffect(() => {
-    setFalloImagen(false);
-  }, [archivo, temporada]);
-
-  if (String(temporada) !== "2026") return null;
+// Las rutas vienen ordenadas por prioridad y el error de carga prueba la siguiente.
+// El componente se monta de nuevo al cambiar piloto, equipo o temporada.
+export function RetratoPiloto({ retratos, nombre, temporada, nombreEquipo, reducirMovimiento }) {
+  const [indiceImagen, setIndiceImagen] = useState(0);
+  const retrato = retratos[indiceImagen];
+  const reutilizado = retrato && retrato.anioFoto !== String(temporada);
 
   return (
     <div className="relative flex h-full min-h-[250px] w-full min-w-0 items-end justify-center overflow-hidden sm:min-h-[400px]">
@@ -244,21 +236,21 @@ export function RetratoPiloto({ idPiloto, nombre, temporada, reducirMovimiento }
         className="pointer-events-none absolute -bottom-24 left-1/2 h-[260px] w-[260px] -translate-x-1/2 rounded-full border border-white/15 bg-black/10 sm:-bottom-[175px] sm:h-[460px] sm:w-[460px]"
         aria-hidden="true"
       />
-      {archivo && !falloImagen ? (
+      {retrato ? (
         <motion.img
-          key={archivo}
+          key={retrato.src}
           initial={reducirMovimiento ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{
             duration: reducirMovimiento ? 0 : 0.6,
             ease: "easeOut",
           }}
-          src={`/pilotos/2026/${archivo}.avif`}
-          alt={`Fotografía de ${nombre} en la temporada 2026`}
+          src={retrato.src}
+          alt={`Fotografía de ${nombre} con ${nombreEquipo} en ${retrato.anioFoto}`}
           className="pointer-events-none relative top-2 z-10 block h-full w-full max-w-[480px] origin-bottom scale-[0.93] object-contain object-bottom drop-shadow-[0_12px_18px_rgba(0,0,0,.35)] sm:top-0 sm:scale-100"
           loading="eager"
           decoding="async"
-          onError={() => setFalloImagen(true)}
+          onError={() => setIndiceImagen(indiceImagen + 1)}
         />
       ) : (
         <div className="relative z-10 flex h-full items-center justify-center text-white/55">
@@ -268,6 +260,11 @@ export function RetratoPiloto({ idPiloto, nombre, temporada, reducirMovimiento }
             aria-hidden="true"
           />
         </div>
+      )}
+      {reutilizado && (
+        <span className="absolute bottom-2 right-2 z-20 rounded-md border border-white/20 bg-black/65 px-2 py-1 text-[10px] font-semibold text-white sm:text-xs">
+          Foto de {retrato.anioFoto}
+        </span>
       )}
     </div>
   );

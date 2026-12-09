@@ -1,4 +1,5 @@
 const imagenesCircuitos = {
+  bahrain: '/circuitos/bahrain.avif',
   americas: '/circuitos/americas.avif',
   albert_park: '/circuitos/albert_park.avif',
   shanghai: '/circuitos/shanghai.avif',

@@ -1,5 +1,5 @@
-import { temporadaSeleccionada } from "../utils/temporadas";
-import { useEffect, useState } from "react";
+import { TEMPORADAS, temporadaSeleccionada } from "../utils/temporadas";
+import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import {
@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   CalendarDays,
+  ChevronDown,
   Flag,
   LoaderCircle,
   Medal,
@@ -16,13 +17,53 @@ import {
 } from "lucide-react";
 import { obtenerColorEscuderia } from "../utils/coloresF1";
 import { obtenerImagenFondoGP } from "../utils/imagenesGP";
+import { obtenerRetratosHistoricos } from "../utils/retratosHistoricos";
 
-import { BanderaNacionalidad, BanderaGranPremio, formatearResultadoFinal, formatearPuestoMovil, obtenerFondoEquipo, RetratoPiloto, ESTILOS_PODIO_HISTORIAL } from "../components/pilotos/PresentacionPiloto";
+import {
+  BanderaNacionalidad,
+  BanderaGranPremio,
+  formatearResultadoFinal,
+  formatearPuestoMovil,
+  obtenerFondoEquipo,
+  RetratoPiloto,
+  ESTILOS_PODIO_HISTORIAL,
+} from "../components/pilotos/PresentacionPiloto";
+
+function SelectorTemporadaPiloto({ id, temporada, cambiarTemporada }) {
+  return (
+    <div className="w-full shrink-0 sm:w-auto">
+      <label
+        htmlFor={id}
+        className="mb-1 block font-nav text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#aeb4c2]"
+      >
+        Elegir temporada
+      </label>
+      <div className="relative">
+        <select
+          id={id}
+          value={temporada}
+          onChange={(evento) => cambiarTemporada(evento.target.value)}
+          className="w-full min-w-44 appearance-none rounded-xl border border-slate-300 bg-white py-2.5 pl-4 pr-10 font-nav text-base font-bold text-[#15151d] shadow-sm outline-none transition-colors hover:border-[#e10600] focus-visible:border-[#e10600] focus-visible:ring-2 focus-visible:ring-[#e10600]/20 dark:border-[#424653] dark:bg-[#20212b] dark:text-white dark:focus-visible:ring-[#e10600]/30"
+        >
+          {TEMPORADAS.map((anio) => (
+            <option key={anio} value={anio}>
+              Temporada {anio}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e10600]"
+          aria-hidden="true"
+        />
+      </div>
+    </div>
+  );
+}
 
 function PilotoDetalle() {
   const reducirMovimiento = useReducedMotion();
   const { id } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const temporada = temporadaSeleccionada(searchParams.get("temporada"));
 
   const location = useLocation();
@@ -30,7 +71,8 @@ function PilotoDetalle() {
   const vieneDeEscuderia =
     typeof volverA === "string" &&
     /^\/escuderias\/[a-z0-9_-]+\?temporada=\d{4}$/i.test(volverA);
-  const vieneDePilotos = volverA === `/pilotos?temporada=${temporada}`;
+  const vieneDePilotos =
+    typeof volverA === "string" && /^\/pilotos\?temporada=\d{4}$/.test(volverA);
   const destinoVolver =
     vieneDeEscuderia || vieneDePilotos
       ? volverA
@@ -41,51 +83,41 @@ function PilotoDetalle() {
       ? "Volver a pilotos"
       : "Volver a clasificaciones";
 
-  const [datos, setDatos] = useState(null);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState("");
+  function cambiarTemporada(anio) {
+    const parametros = new URLSearchParams(searchParams);
+    parametros.set("temporada", temporadaSeleccionada(anio));
+    setSearchParams(parametros, { state: location.state });
+  }
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function obtenerPiloto() {
-      setCargando(true);
-      setError("");
-      setDatos(null);
-
-      try {
-        const respuesta = await fetch(
-          `/api/pilotos/${encodeURIComponent(id)}?temporada=${temporada}`,
-          { signal: controller.signal },
-        );
-
-        if (!respuesta.ok) {
-          throw new Error("No se pudo obtener el piloto");
-        }
-
-        const resultado = await respuesta.json();
-
-        if (!resultado.piloto) {
-          throw new Error("Piloto no encontrado");
-        }
-
-        if (!controller.signal.aborted) {
-          setDatos(resultado);
-        }
-      } catch (e) {
-        if (e.name !== "AbortError" && !controller.signal.aborted) {
-          setError(e.message);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setCargando(false);
-        }
+  // El año forma parte de la clave de consulta: nunca se mezclan estadísticas
+  // de temporadas distintas. Las consultas anteriores se reutilizan al volver.
+  const consulta = useQuery({
+    queryKey: ["publico", "piloto-detalle", id, temporada],
+    queryFn: async ({ signal }) => {
+      const respuesta = await fetch(
+        `/api/pilotos/${encodeURIComponent(id)}?temporada=${temporada}`,
+        { signal },
+      );
+      if (!respuesta.ok) throw new Error("No se pudo obtener el piloto");
+      const resultado = await respuesta.json();
+      if (!resultado.piloto || String(resultado.temporada) !== temporada) {
+        throw new Error("No se pudo obtener la temporada del piloto");
       }
-    }
+      return resultado;
+    },
+    staleTime: 10 * 60 * 1000,
+  });
+  const datos = consulta.data;
+  const cargando = !datos && consulta.isPending;
+  const error = !datos && consulta.isError ? consulta.error.message : "";
 
-    obtenerPiloto();
-    return () => controller.abort();
-  }, [id, temporada]);
+  const selector = (idSelector) => (
+    <SelectorTemporadaPiloto
+      id={idSelector}
+      temporada={temporada}
+      cambiarTemporada={cambiarTemporada}
+    />
+  );
 
   const clasePagina =
     "min-h-screen bg-[#f4f5f8] px-4 py-8 font-nav text-[#15151d] sm:px-6 lg:py-12 dark:bg-[#15151d] dark:text-white";
@@ -94,13 +126,16 @@ function PilotoDetalle() {
     return (
       <main className={clasePagina}>
         <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5">
-          <Link
-            to={destinoVolver}
-            className="inline-flex w-fit items-center gap-2 font-nav text-base font-bold text-[#d10c16] no-underline dark:text-[#ff6a6a]"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            {textoVolver}
-          </Link>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <Link
+              to={destinoVolver}
+              className="inline-flex w-fit items-center gap-2 font-nav text-base font-bold text-[#d10c16] no-underline dark:text-[#ff6a6a]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {textoVolver}
+            </Link>
+            {selector("piloto-temporada-carga")}
+          </div>
           <div
             className={`flex items-center gap-3 rounded-2xl border p-6 ${
               error
@@ -138,13 +173,22 @@ function PilotoDetalle() {
   const colorEquipo = idEquipo ? obtenerColorEscuderia(idEquipo) : "#e10600";
   const fondoEquipo = obtenerFondoEquipo(idEquipo, colorEquipo);
   const dorsal = piloto.permanentNumber;
-  const mostrarRetrato = String(temporada) === "2026";
+  const retratos = obtenerRetratosHistoricos({
+    idPiloto: piloto.driverId || id,
+    idEquipo,
+    temporada,
+  });
+  const mostrarRetrato = retratos.length > 0;
 
   const estadisticas = [
     { titulo: "POSICIÓN", valor: clasificacion?.position ?? "—", Icono: Medal },
     { titulo: "PUNTOS", valor: clasificacion?.points ?? "—", Icono: Flag },
     { titulo: "VICTORIAS", valor: clasificacion?.wins ?? "—", Icono: Trophy },
-    { titulo: "PODIOS", valor: podios ?? "—", Icono: Medal },
+    {
+      titulo: "PODIOS",
+      valor: resultados?.length ? (podios ?? "—") : "—",
+      Icono: Medal,
+    },
   ];
 
   const carreras = Array.isArray(resultados) ? resultados : [];
@@ -152,16 +196,19 @@ function PilotoDetalle() {
   return (
     <main className={clasePagina}>
       <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-7">
-        <Link
-          to={destinoVolver}
-          className="group inline-flex w-fit items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-nav text-base font-bold text-slate-700 no-underline transition-colors hover:text-[#e10600] dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:text-white"
-        >
-          <ArrowLeft
-            className="h-4 w-4 transition-transform group-hover:-translate-x-1"
-            aria-hidden="true"
-          />
-          {textoVolver}
-        </Link>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <Link
+            to={destinoVolver}
+            className="group inline-flex w-fit items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-nav text-base font-bold text-slate-700 no-underline transition-colors hover:text-[#e10600] dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:text-white"
+          >
+            <ArrowLeft
+              className="h-4 w-4 transition-transform group-hover:-translate-x-1"
+              aria-hidden="true"
+            />
+            {textoVolver}
+          </Link>
+          {selector("piloto-temporada")}
+        </div>
 
         {/* Cabecera deportiva: cambia según la escudería de la temporada seleccionada. */}
         <motion.section
@@ -300,9 +347,10 @@ function PilotoDetalle() {
 
             {mostrarRetrato && (
               <RetratoPiloto
-                key={`${id}-${temporada}`}
-                idPiloto={id}
+                key={`${id}-${temporada}-${idEquipo}`}
+                retratos={retratos}
                 nombre={nombre}
+                nombreEquipo={equipos[0]?.name}
                 temporada={temporada}
                 reducirMovimiento={reducirMovimiento}
               />
@@ -344,19 +392,22 @@ function PilotoDetalle() {
 
         {/* Historial: tarjetas en móvil y tabla original desde pantallas medianas. */}
         <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-7 dark:border-white/10 dark:bg-[#20212b] dark:shadow-lg">
-          <div className="mb-6 flex items-start gap-3 border-l-4 border-[#e10600] pl-4">
-            <ListOrdered
-              className="mt-1 h-6 w-6 shrink-0 text-[#e10600]"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="mb-1 font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#d10c16] dark:text-[#ff5a55]">
-                Historial deportivo
-              </p>
-              <h2 className="m-0 font-racing text-xl font-extrabold uppercase italic tracking-tight text-[#15151d] sm:text-2xl dark:text-white">
-                Resultados de la temporada {temporada}
-              </h2>
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex items-start gap-3 border-l-4 border-[#e10600] pl-4">
+              <ListOrdered
+                className="mt-1 h-6 w-6 shrink-0 text-[#e10600]"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="mb-1 font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#d10c16] dark:text-[#ff5a55]">
+                  Historial deportivo
+                </p>
+                <h2 className="m-0 font-racing text-xl font-extrabold uppercase italic tracking-tight text-[#15151d] sm:text-2xl dark:text-white">
+                  Resultados de la temporada {temporada}
+                </h2>
+              </div>
             </div>
+            {selector("piloto-temporada-historial")}
           </div>
 
           {/* Vista compacta en móvil: todas las columnas visibles sin scroll horizontal. */}
@@ -465,7 +516,10 @@ function PilotoDetalle() {
             <table className="w-full min-w-[650px] border-collapse text-left font-nav text-sm">
               <thead className="bg-slate-100 font-nav text-xs uppercase tracking-wider text-slate-600 dark:bg-[#292b36] dark:text-gray-300">
                 <tr>
-                  <th scope="col" className="px-4 py-4 font-bold sm:px-5">
+                  <th
+                    scope="col"
+                    className="px-4 py-4 text-center font-bold sm:px-5"
+                  >
                     RONDA
                   </th>
                   <th scope="col" className="px-4 py-4 font-bold sm:px-5">
@@ -485,6 +539,10 @@ function PilotoDetalle() {
               <tbody className="divide-y divide-slate-200 dark:divide-white/10">
                 {carreras.map((carrera, indice) => {
                   const resultado = carrera.Results?.[0];
+                  const posicionFinal =
+                    resultado?.positionText ?? resultado?.position;
+                  const estiloPodio =
+                    ESTILOS_PODIO_HISTORIAL[posicionFinal] || null;
                   return (
                     <motion.tr
                       key={carrera.round}
@@ -511,10 +569,17 @@ function PilotoDetalle() {
                       <td className="px-4 py-4 text-slate-600 sm:px-5 dark:text-gray-300">
                         {resultado?.grid ?? "—"}
                       </td>
-                      <td className="px-4 py-4 font-bold text-[#15151d] sm:px-5 dark:text-white">
-                        {formatearResultadoFinal(
-                          resultado?.positionText ?? resultado?.position,
-                        )}
+                      <td className="px-4 py-4 text-center font-bold text-[#15151d] sm:px-5 dark:text-white">
+                        <span
+                          className={`inline-flex min-w-12 items-center justify-center rounded-lg border px-3 py-1 font-racing text-sm font-bold ${
+                            estiloPodio
+                              ? "text-white drop-shadow-sm"
+                              : "border-transparent"
+                          }`}
+                          style={estiloPodio || undefined}
+                        >
+                          {formatearResultadoFinal(posicionFinal)}
+                        </span>
                       </td>
                       <td className="px-4 py-4 sm:px-5">
                         <span className="inline-flex min-w-12 justify-center rounded-lg bg-[#e10600]/10 px-3 py-1 font-racing font-bold text-[#b90000] dark:bg-[#e10600]/15 dark:text-[#ff7772]">
