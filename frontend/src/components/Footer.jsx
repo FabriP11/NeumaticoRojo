@@ -1,4 +1,4 @@
-import { Code2 } from "lucide-react";
+import { Code2, Globe } from "lucide-react";
 import { Link } from "react-router";
 import {
   FaGithub as Github,
@@ -23,6 +23,11 @@ const enlaces = [
     nombre: "GitHub",
     url: "https://github.com/FabriP11",
     Icono: Github,
+  },
+  {
+    nombre: "Portfolio",
+    url: "https://fabricioponce.vercel.app/",
+    Icono: Globe,
   },
   {
     nombre: "Repositorio",
@@ -87,16 +92,23 @@ function Footer() {
         </div>
 
         <div className="mt-7 text-center md:text-right">
-          <Link to="/estado-datos" className="mr-5 text-sm font-semibold text-[#bf140e] underline dark:text-[#ff8983]">Estado de datos</Link>
-          <Link to="/privacidad" className="text-sm font-semibold text-[#bf140e] underline dark:text-[#ff8983]">Privacidad y datos personales</Link>
+          <Link
+            to="/estado-datos"
+            className="mr-5 text-sm font-semibold text-[#bf140e] underline dark:text-[#ff8983]"
+          >
+            Estado de datos
+          </Link>
+          <Link
+            to="/privacidad"
+            className="text-sm font-semibold text-[#bf140e] underline dark:text-[#ff8983]"
+          >
+            Privacidad y datos personales
+          </Link>
         </div>
 
         {/* INFORMACIÓN INFERIOR */}
         <div className="mt-10 flex flex-col gap-3 border-t border-[#d3d6dd] pt-5 text-xs text-[#777b86] sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:text-[#9295a0]">
-          <p>
-            © {ANIO_ACTUAL} Neumático Rojo. Todos los derechos
-            reservados.
-          </p>
+          <p>© {ANIO_ACTUAL} Neumático Rojo. Todos los derechos reservados.</p>
 
           <p>
             Proyecto independiente, no afiliado a Formula 1 ni a sus
