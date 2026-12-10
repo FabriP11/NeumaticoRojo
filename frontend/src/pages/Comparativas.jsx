@@ -1,3 +1,4 @@
+import EncabezadoSeccion from "../components/EncabezadoSeccion";
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
@@ -61,22 +62,9 @@ export default function Comparativas() {
   const rutaDetalle = (id) => categoria === "pilotos" ? `/pilotos/${id}` : `/escuderias/${id}`;
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <header className="mb-5 border-b border-black/10 pb-5 dark:border-white/10">
-        <div className="border-l-4 border-[#e10600] pl-3 sm:pl-4">
-          <p className="mb-1 font-nav text-[10px] font-bold uppercase tracking-[0.16em] text-[#e10600]">
-            FÓRMULA 1 · ESTADÍSTICAS
-          </p>
-          <h1 className="m-0 flex items-center gap-2 font-racing text-2xl font-extrabold uppercase italic tracking-tight sm:text-3xl lg:text-4xl">
-            <GitCompareArrows className="h-6 w-6 shrink-0 text-[#e10600] sm:h-7 sm:w-7" strokeWidth={2.2} aria-hidden="true" />
-            Comparativas históricas
-          </h1>
-          <p className="mt-1.5 max-w-2xl font-nav text-sm leading-snug text-gray-600 dark:text-gray-400">
-            Compará puntos, victorias y clasificación de una misma temporada. Datos importados en MySQL.
-          </p>
-        </div>
-      </header>
-      <div className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 dark:border-white/10 dark:bg-[#1b1c25]">
+    <main className="mx-auto min-h-[65vh] w-full max-w-[1500px] px-4 pb-16 pt-8 sm:px-6 lg:px-8 lg:pt-10">
+      <EncabezadoSeccion titulo="Comparativas históricas" icono={GitCompareArrows} />
+      <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 dark:border-white/10 dark:bg-[#1b1c25]">
         <label className="flex flex-col gap-2 font-nav text-sm font-bold">Temporada
           <select value={temporada} onChange={(e) => { setTemporada(e.target.value); setSeleccionA(""); setSeleccionB(""); }} className={estiloCampo}>
             {TEMPORADAS.map((anio) => <option value={anio} key={anio}>{anio}</option>)}

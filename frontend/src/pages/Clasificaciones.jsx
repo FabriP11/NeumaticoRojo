@@ -1,3 +1,4 @@
+import EncabezadoSeccion, { SelectorTemporadaEncabezado } from "../components/EncabezadoSeccion";
 import { CODIGOS_NACIONALIDAD } from "../utils/nacionalidadesF1";
 import { TEMPORADAS, TEMPORADA_ACTUAL } from "../utils/temporadas";
 import { useState } from "react";
@@ -8,8 +9,6 @@ import { Link } from "react-router";
 import {
   AlertCircle,
   ArrowUpRight,
-  CalendarDays,
-  ChevronDown,
   Flag,
   Globe2,
   Info,
@@ -215,57 +214,14 @@ function Clasificaciones() {
   return (
     <main className="mx-auto min-h-[65vh] w-full max-w-[1500px] px-4 pb-16 pt-8 text-[#15151d] sm:px-6 lg:px-8 lg:pt-10 dark:text-white">
       {/* ENCABEZADO */}
-      <div className="mb-8 flex flex-col gap-5 border-l-4 border-[#e10600] pl-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="mb-1 font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#e10600]">
-            CAMPEONATO MUNDIAL
-          </p>
-          <h1 className="m-0 flex flex-wrap items-center gap-3 font-racing text-2xl font-extrabold uppercase tracking-tight sm:text-3xl">
-            <Trophy
-              className="h-7 w-7 shrink-0 text-[#e10600]"
-              strokeWidth={2.2}
-              aria-hidden="true"
-            />
-            Clasificaciones
-          </h1>
-          <p className="mt-2 font-nav text-base text-slate-600 dark:text-[#b8bdc9]">
-            Consultá las posiciones de pilotos y constructores de cada
-            temporada.
-          </p>
-        </div>
-
-        {/* SELECTOR DE TEMPORADAS */}
-        <div className="w-full shrink-0 sm:w-auto">
-          <label
-            htmlFor="clasificaciones-temporada"
-            className="mb-1 block font-nav text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#aeb4c2]"
-          >
-            Elegir temporada
-          </label>
-          <div className="relative">
-            <CalendarDays
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e10600]"
-              aria-hidden="true"
-            />
-            <select
-              id="clasificaciones-temporada"
-              value={temporada}
-              onChange={(evento) => setTemporada(evento.target.value)}
-              className="w-full min-w-44 appearance-none rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-10 font-nav text-base font-bold text-[#15151d] shadow-sm outline-none transition-colors hover:border-[#e10600] focus-visible:border-[#e10600] focus-visible:ring-2 focus-visible:ring-[#e10600]/20 dark:border-[#424653] dark:bg-[#20212b] dark:text-white dark:focus-visible:ring-[#e10600]/30"
-            >
-              {TEMPORADAS.map((anio) => (
-                <option key={anio} value={anio}>
-                  Temporada {anio}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e10600]"
-              aria-hidden="true"
-            />
-          </div>
-        </div>
-      </div>
+      <EncabezadoSeccion titulo="Clasificaciones" icono={Trophy}>
+        <SelectorTemporadaEncabezado
+          id="clasificaciones-temporada"
+          temporada={temporada}
+          temporadas={TEMPORADAS}
+          onChange={setTemporada}
+        />
+      </EncabezadoSeccion>
 
       {/* Selector animado: conserva el estado y las consultas originales. */}
       <div

@@ -1,5 +1,6 @@
+import { TextoRevelado } from "../components/EncabezadoSeccion";
 import { TEMPORADAS, temporadaSeleccionada } from "../utils/temporadas";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
@@ -248,6 +249,10 @@ function AutoEscuderia({ id, nombre }) {
 function EscuderiaDetalle() {
   const reducirMovimiento = useReducedMotion();
   const { id } = useParams();
+  // El héroe cambia de clave al seleccionar temporada; el título solo se revela
+  // al abrir un perfil, incluso si hay que esperar una consulta de datos.
+  const [idRevelado, setIdRevelado] = useState(null);
+  const marcarTituloMostrado = useCallback(() => setIdRevelado(id), [id]);
   const [searchParams, setSearchParams] = useSearchParams();
   const temporada = temporadaSeleccionada(searchParams.get("temporada"));
 
@@ -378,7 +383,7 @@ function EscuderiaDetalle() {
                 <Flag className="h-4 w-4" /> Perfil de escudería
               </p>
               <h1 className="m-0 max-w-3xl font-racing text-3xl font-extrabold uppercase italic tracking-tight text-white sm:text-4xl">
-                {escuderia.name}
+                <TextoRevelado animar={idRevelado !== id} onMostrado={marcarTituloMostrado}>{escuderia.name}</TextoRevelado>
               </h1>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-nav text-sm font-semibold text-white/90">
                 <span className="inline-flex items-center gap-2">

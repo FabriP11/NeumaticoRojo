@@ -20,6 +20,7 @@ import {
 import { useAuth } from "./context/AuthContext";
 import useRelojVisible from "./hooks/useRelojVisible";
 import RaceWeekBanner from "./components/RaceWeekBanner";
+import EncabezadoSeccion from "./components/EncabezadoSeccion";
 import { estadoPretemporada } from "./utils/pretemporada2027";
 import BuscadorGlobal from "./components/BuscadorGlobal";
 // Cargar las páginas secundarias solo cuando el usuario navega hacia ellas.
@@ -100,7 +101,6 @@ function ScrollArriba() {
 
 function Inicio() {
   const { usuario } = useAuth();
-  const reducirMovimiento = useReducedMotion();
   // Recibimos del banner si hay un Gran Premio esta semana (hora argentina).
   const [esSemanaCarrera, setEsSemanaCarrera] = useState(null);
 
@@ -118,33 +118,18 @@ function Inicio() {
   return (
     <main
       id="inicio"
-      className="mx-auto w-full max-w-[1500px] px-3 pb-14 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8"
+      className="mx-auto w-full max-w-[1500px] px-4 pb-16 pt-8 sm:px-6 lg:px-8 lg:pt-10"
     >
       {/* FIN DE SEMANA DE CARRERA */}
       <section>
-        <motion.div
-          initial={reducirMovimiento ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reducirMovimiento ? 0 : 0.4 }}
-          className="mb-4 flex flex-col gap-3 border-l-4 border-[#e10600] pl-4 sm:mb-5 sm:flex-row sm:items-end sm:justify-between"
+        <EncabezadoSeccion
+          titulo={viendoHistorico ? "Temporada 2026" : esPretemporada ? "Pretemporada 2027" : esSemanaCarrera === null
+            ? "Calendario de Fórmula 1"
+            : esSemanaCarrera
+              ? esFinDeSemana ? "Fin de semana de carrera" : "Semana de carrera"
+              : "Semana de descanso"}
+          icono={esPretemporada || esSemanaCarrera ? Flag : CalendarDays}
         >
-          <div>
-            <p className="mb-1 font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#e10600]">
-              {viendoHistorico ? "FORMULA 1 · HISTORIAL" : esPretemporada ? "FORMULA 1 · PRETEMPORADA" : esSemanaCarrera === true
-                ? "FORMULA 1 · RACE WEEK"
-                : "FORMULA 1 · CALENDARIO"}
-            </p>
-            <h2 className="m-0 font-racing text-2xl font-extrabold uppercase italic tracking-tight text-[#15151d] sm:text-3xl dark:text-white">
-              {viendoHistorico ? "Temporada 2026" : esPretemporada ? "Pretemporada 2027" : esSemanaCarrera === null
-                ? "Calendario de Fórmula 1"
-                : esSemanaCarrera
-                  ? esFinDeSemana
-                    ? "Fin de semana de carrera"
-                    : "Semana de carrera"
-                  : "Semana de descanso"}
-            </h2>
-          </div>
-
           <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#d6d9e0] bg-white px-4 py-2 font-nav text-sm font-semibold text-[#40424c] dark:border-white/15 dark:bg-white/5 dark:text-gray-300">
             <CalendarDays
               className="h-4 w-4 text-[#e10600]"
@@ -152,7 +137,7 @@ function Inicio() {
             />
             {esPretemporada ? "Horarios a confirmar" : "Horarios de Argentina"}
           </span>
-        </motion.div>
+        </EncabezadoSeccion>
 
         <div className="w-full overflow-hidden rounded-2xl border border-[#d9dce3] bg-white shadow-[0_18px_60px_rgba(0,0,0,0.08)] dark:border-white/10 dark:bg-[#20212b] dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)]">
           <RaceWeekBanner onEstadoSemana={setEsSemanaCarrera} onVistaHistorica={setViendoHistorico} />

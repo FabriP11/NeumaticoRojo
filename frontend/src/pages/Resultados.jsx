@@ -1,3 +1,4 @@
+import EncabezadoSeccion from "../components/EncabezadoSeccion";
 import { ESTILOS_PODIO_CARRERA, archivoBanderaPais } from "../utils/resultadosPresentacion";
 import BanderaFondoGP from "../components/resultados/BanderaFondoGP";
 import { TEMPORADAS, temporadaSeleccionada } from "../utils/temporadas";
@@ -251,23 +252,11 @@ function Resultados() {
   );
 
   return (
-    <main className="min-h-screen bg-[#f4f5f9] px-4 py-5 text-[#15151d] dark:bg-[#101117] dark:text-slate-100 sm:px-6 sm:py-7 lg:px-8">
-      <div className="mx-auto w-full max-w-7xl space-y-3 sm:space-y-4">
-        {/* ENCABEZADO COMPACTO */}
-        <header className="flex items-center gap-3 border-l-4 border-[#e10600] py-1 pl-4">
-          <Trophy
-            className="h-7 w-7 shrink-0 text-[#e10600]"
-            aria-hidden="true"
-          />
-          <div className="min-w-0">
-            <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#e10600]">
-              FÓRMULA 1 · TEMPORADA {temporada}
-            </p>
-            <h1 className="m-0 font-racing text-2xl font-extrabold uppercase italic tracking-tight text-[#15151d] dark:text-white sm:text-3xl">
-              Resultados
-            </h1>
-          </div>
-        </header>
+    <main className="min-h-screen bg-[#f4f5f9] pb-16 pt-8 text-[#15151d] dark:bg-[#101117] dark:text-slate-100 lg:pt-10">
+      <div className="mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
+        <EncabezadoSeccion titulo="Resultados" icono={Trophy} />
+      </div>
+      <div className="mx-auto w-full max-w-[1500px] space-y-3 px-4 sm:space-y-4 sm:px-6 lg:px-8">
 
         {/* SELECCIÓN DE EVENTO Y SESIÓN EN UN SOLO RECUADRO */}
         <section

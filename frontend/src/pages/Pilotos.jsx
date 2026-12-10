@@ -1,3 +1,4 @@
+import EncabezadoSeccion, { SelectorTemporadaEncabezado } from "../components/EncabezadoSeccion";
 import { TEMPORADAS, temporadaSeleccionada } from "../utils/temporadas";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -5,8 +6,6 @@ import { Link, useSearchParams } from "react-router";
 import {
   AlertCircle,
   ArrowUpRight,
-  CalendarDays,
-  ChevronDown,
   Flag,
   Globe2,
   Medal,
@@ -296,60 +295,16 @@ function Pilotos() {
   }, [temporada]);
 
   return (
-    <main className="min-h-screen bg-[#f4f5f8] px-4 py-5 text-[#15151d] dark:bg-[#15151d] dark:text-white sm:px-6 sm:py-6 lg:px-8">
-      <div className="mx-auto w-full max-w-[1500px]">
-        <header className="mb-5 flex flex-col gap-4 border-b border-black/10 pb-5 dark:border-white/10 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0 border-l-4 border-[#e10600] pl-3 sm:pl-4">
-            <p className="mb-1 font-nav text-[10px] font-bold uppercase tracking-[0.16em] text-[#e10600]">
-              FÓRMULA 1 · CAMPEONATO MUNDIAL
-            </p>
-            <h1 className="m-0 flex items-center gap-2 font-racing text-2xl font-extrabold uppercase italic tracking-tight sm:text-3xl lg:text-4xl">
-              <UserRound
-                className="h-6 w-6 shrink-0 text-[#e10600] sm:h-7 sm:w-7"
-                strokeWidth={2.2}
-                aria-hidden="true"
-              />
-              Pilotos
-            </h1>
-            <p className="mt-1.5 max-w-2xl font-nav text-sm leading-snug text-gray-600 dark:text-gray-400">
-              Conocé a los pilotos que participan en el Campeonato Mundial de
-              Fórmula 1 y explorá sus estadísticas.
-            </p>
-          </div>
-
-          <div className="w-full shrink-0 sm:w-60">
-            <label
-              htmlFor="pilotos-temporada"
-              className="mb-1 block font-nav text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400"
-            >
-              Seleccionar temporada
-            </label>
-            <div className="relative">
-              <CalendarDays
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e10600]"
-                aria-hidden="true"
-              />
-              <select
-                id="pilotos-temporada"
-                className="w-full cursor-pointer appearance-none rounded-xl border border-gray-300 bg-white py-2.5 pl-10 pr-10 font-nav text-sm font-bold text-[#15151d] outline-none transition-colors hover:border-[#e10600]/60 focus:border-[#e10600] focus:ring-2 focus:ring-[#e10600]/20 dark:border-white/15 dark:bg-[#20212b] dark:text-white"
-                value={temporada}
-                onChange={(evento) =>
-                  setSearchParams({ temporada: evento.target.value })
-                }
-              >
-                {TEMPORADAS.map((anio) => (
-                  <option key={anio} value={anio}>
-                    Temporada {anio}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500 dark:text-gray-400"
-                aria-hidden="true"
-              />
-            </div>
-          </div>
-        </header>
+    <main className="min-h-screen bg-[#f4f5f8] pb-16 pt-8 text-[#15151d] dark:bg-[#15151d] dark:text-white lg:pt-10">
+      <div className="mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
+        <EncabezadoSeccion titulo="Pilotos" icono={UserRound}>
+          <SelectorTemporadaEncabezado
+            id="pilotos-temporada"
+            temporada={temporada}
+            temporadas={TEMPORADAS}
+            onChange={(anio) => setSearchParams({ temporada: anio })}
+          />
+        </EncabezadoSeccion>
 
         {cargando && (
           <SkeletonTarjetas cantidad={6} etiqueta="Cargando pilotos" />

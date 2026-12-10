@@ -1,3 +1,4 @@
+import EncabezadoSeccion, { SelectorTemporadaEncabezado } from "../components/EncabezadoSeccion";
 import { TEMPORADAS, TEMPORADA_ACTUAL } from "../utils/temporadas";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -194,58 +195,18 @@ function Calendario() {
     const fecha = obtenerFecha(carrera);
     return fecha && fecha >= ahora;
   });
-  const temporada = carreras[0]?.season || temporadaSeleccionada;
 
   return (
     <main className="mx-auto min-h-[65vh] w-full max-w-[1500px] px-4 pb-16 pt-8 sm:px-6 lg:px-8 lg:pt-10">
       {/* ENCABEZADO Y SELECTOR DE TEMPORADA */}
-      <div className="mb-8 flex flex-col gap-5 border-l-4 border-[#e10600] pl-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="mb-1 font-nav text-xs font-bold uppercase tracking-[0.2em] text-[#e10600]">
-            FÓRMULA 1 · GRANDES PREMIOS
-          </p>
-          <h1 className="m-0 flex flex-wrap items-center gap-3 font-racing text-2xl font-extrabold uppercase tracking-tight text-[#15151d] sm:text-3xl dark:text-white">
-            <CalendarRange
-              className="h-7 w-7 shrink-0 text-[#e10600]"
-              aria-hidden="true"
-            />
-            Calendario {temporada}
-          </h1>
-          <p className="mt-2 font-nav text-base text-slate-600 dark:text-[#b8bdc9]">
-            Consultá todos los Grandes Premios de la temporada y sus horarios en
-            Argentina.
-          </p>
-        </div>
-
-        <div className="relative w-full shrink-0 sm:w-auto">
-          <label
-            htmlFor="calendario-temporada"
-            className="mb-1 block font-nav text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#aeb4c2]"
-          >
-            Elegir temporada
-          </label>
-          <div className="relative">
-            <select
-              id="calendario-temporada"
-              className="w-full min-w-44 appearance-none rounded-xl border border-slate-300 bg-white py-2.5 pl-4 pr-10 font-nav text-base font-bold text-[#15151d] shadow-sm outline-none transition-colors hover:border-[#e10600] focus-visible:border-[#e10600] focus-visible:ring-2 focus-visible:ring-[#e10600]/20 dark:border-[#424653] dark:bg-[#20212b] dark:text-white dark:focus-visible:ring-[#e10600]/30"
-              value={temporadaSeleccionada}
-              onChange={(evento) =>
-                setTemporadaSeleccionada(evento.target.value)
-              }
-            >
-              {TEMPORADAS.map((temporada) => (
-                <option key={temporada} value={temporada}>
-                  Temporada {temporada}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#e10600]"
-              aria-hidden="true"
-            />
-          </div>
-        </div>
-      </div>
+      <EncabezadoSeccion titulo={`Calendario ${temporadaSeleccionada}`} icono={CalendarRange}>
+        <SelectorTemporadaEncabezado
+          id="calendario-temporada"
+          temporada={temporadaSeleccionada}
+          temporadas={TEMPORADAS}
+          onChange={setTemporadaSeleccionada}
+        />
+      </EncabezadoSeccion>
 
       {/* ESTADOS DE CARGA, ERROR Y LISTADO */}
       {cargando ? (

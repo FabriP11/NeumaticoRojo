@@ -1,3 +1,5 @@
+import { useCallback, useState } from "react";
+import { TextoRevelado } from "../components/EncabezadoSeccion";
 import { TEMPORADAS, temporadaSeleccionada } from "../utils/temporadas";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
@@ -63,6 +65,10 @@ function SelectorTemporadaPiloto({ id, temporada, cambiarTemporada }) {
 function PilotoDetalle() {
   const reducirMovimiento = useReducedMotion();
   const { id } = useParams();
+  // El héroe cambia de clave al seleccionar temporada; el título solo se revela
+  // al abrir un perfil, incluso si hay que esperar una consulta de datos.
+  const [idRevelado, setIdRevelado] = useState(null);
+  const marcarTituloMostrado = useCallback(() => setIdRevelado(id), [id]);
   const [searchParams, setSearchParams] = useSearchParams();
   const temporada = temporadaSeleccionada(searchParams.get("temporada"));
 
@@ -275,7 +281,7 @@ function PilotoDetalle() {
                       : "text-3xl sm:text-5xl lg:text-[clamp(2.3rem,4vw,4.4rem)]"
                   }`}
                 >
-                  {nombre}
+                  <TextoRevelado animar={idRevelado !== id} onMostrado={marcarTituloMostrado}>{nombre}</TextoRevelado>
                 </h1>
                 {dorsal && (
                   <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/20 px-2 py-1 font-racing text-xs font-extrabold text-white backdrop-blur-sm sm:mt-3 sm:gap-2 sm:px-3 sm:text-sm">
