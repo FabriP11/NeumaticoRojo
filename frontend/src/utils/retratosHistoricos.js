@@ -29,6 +29,15 @@ const RETRATOS_2026 = {
   tsunoda: ['tsunoda', 'red_bull'],
 };
 
+// Identificadores que devuelve Jolpica y sus variantes cortas históricas.
+// El nombre local del archivo no modifica el identificador enviado a la API.
+const ALIAS_PILOTOS = {
+  max_verstappen: 'verstappen',
+  arvid_lindblad: 'lindblad',
+  rafael_camara: 'camara',
+  ryo_hirakawa: 'hirakawa',
+};
+
 // Variantes del identificador del mismo equipo, no de sus predecesores.
 const ALIAS_EQUIPOS = {
   red_bull_racing: 'red_bull',
@@ -44,7 +53,10 @@ function identificadorSeguro(valor) {
 }
 
 export function obtenerRetratosHistoricos({ idPiloto, idEquipo, temporada }) {
-  const piloto = identificadorSeguro(idPiloto);
+  const pilotoOriginal = identificadorSeguro(idPiloto);
+  const piloto = Object.hasOwn(ALIAS_PILOTOS, pilotoOriginal)
+    ? ALIAS_PILOTOS[pilotoOriginal]
+    : pilotoOriginal;
   const equipoOriginal = identificadorSeguro(idEquipo);
   const equipo = Object.hasOwn(ALIAS_EQUIPOS, equipoOriginal)
     ? ALIAS_EQUIPOS[equipoOriginal]
@@ -54,10 +66,16 @@ export function obtenerRetratosHistoricos({ idPiloto, idEquipo, temporada }) {
 
   // Las fotos específicas tienen prioridad. Se agregan sin cambiar código:
   // public/pilotos/2021/williams/russell.avif, por ejemplo.
-  const candidatos = [{
-    src: `/pilotos/${anio}/${equipo}/${piloto}.avif`,
+  // Aceptar también los IDs alternativos como nombres de fotos históricas.
+  const identificadores = [...new Set([
+    pilotoOriginal,
+    piloto,
+    ...Object.keys(ALIAS_PILOTOS).filter(alias => ALIAS_PILOTOS[alias] === piloto),
+  ])];
+  const candidatos = identificadores.map(identificador => ({
+    src: `/pilotos/${anio}/${equipo}/${identificador}.avif`,
     anioFoto: anio,
-  }];
+  }));
   const actual = Object.hasOwn(RETRATOS_2026, piloto) ? RETRATOS_2026[piloto] : null;
   if (actual && actual[1] === equipo && Number(anio) <= 2026) {
     const reutilizable = { src: `/pilotos/2026/${actual[0]}.avif`, anioFoto: '2026' };

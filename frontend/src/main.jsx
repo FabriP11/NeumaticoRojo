@@ -62,8 +62,12 @@ createRoot(document.getElementById("root")).render(
                 consulta.queryKey[0] !== "publico" ||
                 consulta.meta?.persist !== true) return false;
             // No persistimos estados temporales de error ni resúmenes vacíos.
+            if (consulta.queryKey[1] === "carreras") {
+              return Boolean(consulta.state.data?.carreras?.length);
+            }
             if (consulta.queryKey[1] === "disponibilidad-sesiones") {
-              return !Object.values(consulta.state.data ?? {}).includes("error");
+              const estados = Object.values(consulta.state.data ?? {});
+              return estados.includes("disponible") && !estados.includes("error");
             }
             if (["resumen-sesiones", "resumen-practicas"].includes(consulta.queryKey[1])) {
               return Object.values(consulta.state.data?.resultados ?? {})

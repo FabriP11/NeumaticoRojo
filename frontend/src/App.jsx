@@ -106,7 +106,8 @@ function Inicio() {
 
   const ahora = useRelojVisible(10000);
   const [viendoHistorico, setViendoHistorico] = useState(false);
-  const esPretemporada = estadoPretemporada(ahora).fase === "tests" && !viendoHistorico;
+  const [viendoCalendario, setViendoCalendario] = useState(false);
+  const esPretemporada = estadoPretemporada(ahora).fase === "tests" && !viendoHistorico && !viendoCalendario;
 
   const diaArgentina = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Argentina/Buenos_Aires",
@@ -123,7 +124,7 @@ function Inicio() {
       {/* FIN DE SEMANA DE CARRERA */}
       <section>
         <EncabezadoSeccion
-          titulo={viendoHistorico ? "Temporada 2026" : esPretemporada ? "Pretemporada 2027" : esSemanaCarrera === null
+          titulo={viendoHistorico ? "Temporada 2026" : viendoCalendario ? "Temporada 2027" : esPretemporada ? "Pretemporada 2027" : esSemanaCarrera === null
             ? "Calendario de Fórmula 1"
             : esSemanaCarrera
               ? esFinDeSemana ? "Fin de semana de carrera" : "Semana de carrera"
@@ -135,12 +136,12 @@ function Inicio() {
               className="h-4 w-4 text-[#e10600]"
               aria-hidden="true"
             />
-            {esPretemporada ? "Horarios a confirmar" : "Horarios de Argentina"}
+            {esPretemporada ? "Horarios provisionales" : "Horarios de Argentina"}
           </span>
         </EncabezadoSeccion>
 
         <div className="w-full overflow-hidden rounded-2xl border border-[#d9dce3] bg-white shadow-[0_18px_60px_rgba(0,0,0,0.08)] dark:border-white/10 dark:bg-[#20212b] dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)]">
-          <RaceWeekBanner onEstadoSemana={setEsSemanaCarrera} onVistaHistorica={setViendoHistorico} />
+          <RaceWeekBanner onEstadoSemana={setEsSemanaCarrera} onVistaHistorica={setViendoHistorico} onVistaCalendario={setViendoCalendario} />
         </div>
       </section>
 

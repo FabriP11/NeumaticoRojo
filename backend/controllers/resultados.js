@@ -223,14 +223,21 @@ const obtenerResultadosPractica = async (req, res) => {
   if (guardado && guardado.expira > Date.now()) return res.json(guardado.datos)
 
   try {
-    // Obtener metadatos del GP correcto por temporada y ronda (Jolpica).
-    const respuestaGP = await consultarJolpica(
-      `https://api.jolpi.ca/ergast/f1/${temporada}/${ronda}.json?limit=1`,
-      { headers: { 'User-Agent': 'NeumaticoRojo/0.1' } }
-    )
-    if (!respuestaGP.ok) throw new Error('Jolpica no respondió correctamente')
-    const datosGP = await respuestaGP.json()
-    const gp = datosGP.MRData?.RaceTable?.Races?.[0]
+    // Temporadas nuevas: usar las mismas rondas que el calendario público.
+    // Mantener intacta la consulta histórica por ronda de Jolpica.
+    let gp
+    if (Number(temporada) >= 2027) {
+      const { carreras } = await require('../services/calendarioTemporadas').consultarCalendario(temporada)
+      gp = carreras.find(c => String(c.round) === ronda)
+    } else {
+      const respuestaGP = await consultarJolpica(
+        `https://api.jolpi.ca/ergast/f1/${temporada}/${ronda}.json?limit=1`,
+        { headers: { 'User-Agent': 'NeumaticoRojo/0.1' } }
+      )
+      if (!respuestaGP.ok) throw new Error('Jolpica no respondió correctamente')
+      const datosGP = await respuestaGP.json()
+      gp = datosGP.MRData?.RaceTable?.Races?.[0]
+    }
     if (!gp) return res.status(404).json({ mensaje: 'Gran Premio no encontrado' })
 
     const sesiones = await consultarSesionesTemporada(Number(temporada))
@@ -240,7 +247,8 @@ const obtenerResultadosPractica = async (req, res) => {
     // En OpenF1 no hay número de ronda; vinculamos el fin de semana por
     // la fecha de la carrera, como ya hacemos en resumenes.js.
     const carreraOpenF1 = sesiones
-      .filter(s => s.session_name === 'Race' && !s.is_cancelled)
+      .filter(s => s.session_name === 'Race' && !s.is_cancelled &&
+        (!gp.meetingKey || Number(s.meeting_key) === Number(gp.meetingKey)))
       .filter(s => Number.isFinite(Date.parse(s.date_start)))
       .sort((a, b) =>
         Math.abs(Date.parse(a.date_start) - fechaReferencia) -

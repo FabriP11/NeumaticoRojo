@@ -1,51 +1,29 @@
-// NeumaticoRojo — controlador calendario.
-const consultarJolpica = require('../services/jolpicaCache')
+// Neumático Rojo — calendario público con respaldo OpenF1 desde 2027.
+const { consultarCalendario, consultarPretemporada } = require('../services/calendarioTemporadas')
 
 const obtenerCarreras = async (req, res) => {
   try {
-    // Obtener la temporada solicitada
     const temporada = req.query.temporada || 'current'
-
-    // Validar el año recibido
     if (temporada !== 'current' && !/^\d{4}$/.test(temporada)) {
-      return res.status(400).json({
-        mensaje: 'Temporada inválida'
-      })
+      return res.status(400).json({ mensaje: 'Temporada inválida' })
     }
-
-    // Consultar Jolpica
-    const respuesta = await consultarJolpica(
-      `https://api.jolpi.ca/ergast/f1/${temporada}.json?limit=100`,
-      {
-        headers: {
-          'User-Agent': 'NeumaticoRojo/0.1'
-        }
-      }
-    )
-
-    console.log('Jolpica HTTP:', respuesta.status)
-    console.log('Retry-After:', respuesta.headers.get('retry-after'))
-
-    if (!respuesta.ok) {
-      throw new Error('Error al consultar Jolpica')
-    }
-
-    const datos = await respuesta.json()
-
-    // Obtener las carreras de la temporada
-    const carreras = datos.MRData.RaceTable.Races
-
-    res.json({
-      temporada: temporada,
-      carreras: carreras
-    })
+    const datos = await consultarCalendario(temporada)
+    res.json({ ...datos, temporada })
   } catch (error) {
-    console.error(error.message)
-
-    res.status(502).json({
-      mensaje: 'No se pudo obtener el calendario'
-    })
+    console.error('Error al consultar el calendario:', error.message)
+    res.status(502).json({ mensaje: 'No se pudo obtener el calendario' })
   }
 }
 
-module.exports = { obtenerCarreras }
+const obtenerPretemporada = async (req, res) => {
+  try {
+    const temporada = req.query.temporada || '2027'
+    if (temporada !== '2027') return res.status(400).json({ mensaje: 'Pretemporada no disponible para ese año' })
+    res.json(await consultarPretemporada(temporada))
+  } catch (error) {
+    console.error('Error al consultar la pretemporada:', error.message)
+    res.status(502).json({ mensaje: 'No se pudo obtener la pretemporada' })
+  }
+}
+
+module.exports = { obtenerCarreras, obtenerPretemporada }

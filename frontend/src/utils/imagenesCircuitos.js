@@ -15,12 +15,14 @@ const imagenesCircuitos = {
   zandvoort: '/circuitos/zandvoort.avif',
   monza: '/circuitos/monza.avif',
   madrid: '/circuitos/madrid.avif',
+  madring: '/circuitos/madrid.avif',
   baku: '/circuitos/baku.avif',
   marina_bay: '/circuitos/marina_bay.avif',
   yas_marina: '/circuitos/yas_marina.avif',
   rodriguez: '/circuitos/rodriguez.avif',
   interlagos: '/circuitos/interlagos.avif',
   vegas: '/circuitos/vegas.avif',
+  las_vegas: '/circuitos/vegas.avif',
   losail: '/circuitos/losail.avif',
   jeddah: '/circuitos/jeddah.avif'
 }

@@ -1,5 +1,5 @@
 import EncabezadoSeccion, { SelectorTemporadaEncabezado } from "../components/EncabezadoSeccion";
-import { TEMPORADAS, TEMPORADA_ACTUAL } from "../utils/temporadas";
+import { TEMPORADAS_CALENDARIO, temporadaCalendarioInicial } from "../utils/temporadas";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { META_PUBLICA, vigenciaCalendario } from "../utils/cachePublica";
@@ -116,10 +116,10 @@ function formatearFecha(carrera) {
 }
 
 function formatearHora(carrera) {
-  if (!carrera.time) return "Horario no disponible";
+  if (!carrera.time) return "Horario a confirmar";
 
   const fecha = obtenerFecha(carrera);
-  if (!fecha) return "Horario no disponible";
+  if (!fecha) return "Horario a confirmar";
 
   return fecha.toLocaleTimeString("es-AR", {
     timeZone: ZONA_ARGENTINA,
@@ -133,15 +133,14 @@ function formatearSesion(sesion) {
   const fecha = crearFechaUTC(sesion.date, sesion.time);
   if (!fecha) return "Horario por confirmar";
 
-  return fecha.toLocaleString("es-AR", {
+  const fechaTexto = fecha.toLocaleString("es-AR", {
     timeZone: ZONA_ARGENTINA,
     weekday: "short",
     day: "2-digit",
     month: "short",
-    ...(sesion.time
-      ? { hour: "2-digit", minute: "2-digit", hour12: false }
-      : {}),
+    ...(sesion.time ? { hour: "2-digit", minute: "2-digit", hour12: false } : {}),
   });
+  return sesion.time ? fechaTexto : `${fechaTexto} · horario a confirmar`;
 }
 
 function obtenerSesiones(carrera) {
@@ -170,7 +169,7 @@ const claseMensaje =
 
 function Calendario() {
   const reducirMovimiento = useReducedMotion();
-  const [temporadaSeleccionada, setTemporadaSeleccionada] = useState(TEMPORADA_ACTUAL);
+  const [temporadaSeleccionada, setTemporadaSeleccionada] = useState(() => temporadaCalendarioInicial());
   const [horariosAbiertos, setHorariosAbiertos] = useState({});
 
   // Se comparte con Inicio y Resultados. Una temporada histórica no se vuelve a pedir.
@@ -183,7 +182,12 @@ function Calendario() {
       if (!Array.isArray(datos?.carreras)) throw new Error("Formato de datos incorrecto");
       return datos;
     },
-    staleTime: vigenciaCalendario(temporadaSeleccionada),
+    staleTime: consulta => vigenciaCalendario(temporadaSeleccionada, consulta.state.data),
+    refetchOnWindowFocus: true,
+    refetchInterval: consulta => {
+      const datos = consulta.state.data;
+      return !datos?.carreras?.length || datos.fuente?.includes("OpenF1") ? 30 * 60 * 1000 : false;
+    },
     meta: META_PUBLICA,
   });
   const carreras = calendario.data?.carreras ?? [];
@@ -203,7 +207,7 @@ function Calendario() {
         <SelectorTemporadaEncabezado
           id="calendario-temporada"
           temporada={temporadaSeleccionada}
-          temporadas={TEMPORADAS}
+          temporadas={TEMPORADAS_CALENDARIO}
           onChange={setTemporadaSeleccionada}
         />
       </EncabezadoSeccion>
@@ -237,7 +241,7 @@ function Calendario() {
               Grandes Premios
             </p>
             <span className="font-nav text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#9ba2b2]">
-              Horarios ART · UTC-3
+              Horarios ARG · UTC-3
             </span>
           </div>
 
@@ -345,6 +349,9 @@ function Calendario() {
                       </span>
                     </div>
 
+                    {carrera.Sprint && (
+                      <span className="mt-2 w-fit rounded-md border border-[#e10600]/25 bg-[#e10600]/10 px-2 py-1 font-nav text-xs font-bold uppercase text-[#b70a08] dark:text-[#ff7771]">Fin de semana Sprint</span>
+                    )}
                     {/* GRAN PREMIO Y PAÍS CON BANDERA CIRCULAR */}
                     <div className="mt-5 flex min-w-0 items-start gap-3">
                       <BanderaCircular pais={pais} />

@@ -1,7 +1,13 @@
-// Fondos PNG guardados en frontend/public/circuitos/calendario/.
+// Fondos AVIF guardados en frontend/public/circuitos/calendario/.
 // Preferimos identificar el circuito, ya que puede haber varios GP en un mismo país.
 const FONDOS_POR_CIRCUITO = {
   albert_park: 'australiagp',
+  bahrain: 'bahraingp',
+  jeddah: 'saudigp',
+  portimao: 'portugalgp',
+  algarve: 'portugalgp',
+  istanbul: 'turkiagp',
+  istanbul_park: 'turkiagp',
   shanghai: 'chinagp',
   suzuka: 'japongp',
   miami: 'miamigp',
@@ -37,7 +43,11 @@ export function obtenerImagenFondoGP (carrera) {
 
   // Alternativa para nombres de circuito que puedan variar según la API.
   if (!archivo) {
-    if (nombre.includes('miami')) archivo = 'miamigp'
+    if (nombre.includes('bahrain') || nombre.includes('baréin') || nombre.includes('barein')) archivo = 'bahraingp'
+    else if (nombre.includes('saudi') || nombre.includes('arabia saud')) archivo = 'saudigp'
+    else if (nombre.includes('portuguese') || nombre.includes('portugal')) archivo = 'portugalgp'
+    else if (nombre.includes('turkish') || nombre.includes('turkey') || nombre.includes('turquía') || nombre.includes('türkiye')) archivo = 'turkiagp'
+    else if (nombre.includes('miami')) archivo = 'miamigp'
     else if (nombre.includes('las vegas')) archivo = 'vegasgp'
     else if (nombre.includes('madrid')) archivo = 'madringgp'
     else if (nombre.includes('barcelona') || nombre.includes('catalunya'))
@@ -72,6 +82,11 @@ export function obtenerImagenFondoGP (carrera) {
   if (!archivo) {
     const fondosPorPais = {
       australia: 'australiagp',
+      bahrain: 'bahraingp',
+      'saudi arabia': 'saudigp',
+      portugal: 'portugalgp',
+      turkey: 'turkiagp',
+      'türkiye': 'turkiagp',
       china: 'chinagp',
       japan: 'japongp',
       canada: 'canadagp',

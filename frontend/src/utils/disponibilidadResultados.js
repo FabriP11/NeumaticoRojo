@@ -27,7 +27,23 @@ export function puedeConsultarPracticas(carrera, ahora = Date.now()) {
     const inicio = Date.parse(`${sesion.date}T${horaUTC}`);
     return Number.isFinite(inicio) ? [inicio + (minutos + 5) * MINUTO] : [];
   });
-  // Si el calendario no informa los horarios, conservar el comportamiento anterior.
-  return !cierres.length || ahora >= Math.min(...cierres);
+  // Si faltan horarios no consultar un fin de semana futuro.
+  const fechaGP = Date.parse(`${carrera.date}T00:00:00Z`);
+  return cierres.length ? ahora >= Math.min(...cierres) : !Number.isFinite(fechaGP) || ahora >= fechaGP - 3 * 86400000;
 }
 
+
+// El calendario no implica que una sesión ya se haya disputado.
+export function puedeConsultarResultados(carrera, ahora = Date.now()) {
+  if (!carrera) return false;
+  const sesiones = [carrera.Qualifying, carrera.Sprint, carrera];
+  const fechas = sesiones.flatMap(s => {
+    if (!s?.date || !s.time) return [];
+    const hora = /(?:Z|[+-]\d{2}:\d{2})$/i.test(s.time) ? s.time : s.time + "Z";
+    const inicio = Date.parse(`${s.date}T${hora}`);
+    return Number.isFinite(inicio) ? [inicio] : [];
+  });
+  if (fechas.length) return ahora >= Math.min(...fechas);
+  const fechaGP = Date.parse(`${carrera.date}T00:00:00Z`);
+  return !Number.isFinite(fechaGP) || ahora >= fechaGP;
+}

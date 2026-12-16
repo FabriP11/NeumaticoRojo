@@ -117,6 +117,10 @@ const BANDERAS = {
   Austria: "at",
   "Great Britain": "gb",
   "United Kingdom": "gb",
+  UK: "gb",
+  Portugal: "pt",
+  Turkey: "tr",
+  Türkiye: "tr",
   Hungary: "hu",
   Belgium: "be",
   Netherlands: "nl",
@@ -127,6 +131,7 @@ const BANDERAS = {
   Brazil: "br",
   Qatar: "qa",
   "United Arab Emirates": "ae",
+  UAE: "ae",
 };
 
 const cajaMensaje =

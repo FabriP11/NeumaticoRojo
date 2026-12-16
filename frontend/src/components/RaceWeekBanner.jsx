@@ -43,19 +43,23 @@ import {
   MapPin,
 } from "lucide-react";
 
-function RaceWeekBanner({ onEstadoSemana, onVistaHistorica }) {
+function RaceWeekBanner({ onEstadoSemana, onVistaHistorica, onVistaCalendario }) {
   const ahora = useRelojVisible(30000);
   const estado = estadoPretemporada(ahora);
   const temporada = obtenerTemporadaActual(new Date(ahora));
-  // La navegación histórica no altera la fase real de la temporada.
-  const [faseHistorica, setFaseHistorica] = useState(null);
-  const viendoHistorico = Boolean(estado.fase && faseHistorica === estado.fase);
-  const abrirHistorico = () => setFaseHistorica(estado.fase);
-  const volverAlPresente = () => setFaseHistorica(null);
+  // La selección manual solo dura durante la fase en la que se hizo.
+  const [seleccion, setSeleccion] = useState(null);
+  const vista = seleccion?.fase === estado.fase ? seleccion?.vista : null;
+  const viendoHistorico = Boolean(estado.fase && vista === "historico");
+  const viendoCalendario = estado.fase === "tests" && vista === "calendario";
+  const abrirHistorico = () => setSeleccion({ fase: estado.fase, vista: "historico" });
+  const abrirCalendario = () => setSeleccion({ fase: estado.fase, vista: "calendario" });
+  const volverAlPresente = () => setSeleccion(null);
 
   useEffect(() => {
     onVistaHistorica?.(viendoHistorico);
-  }, [viendoHistorico, onVistaHistorica]);
+    onVistaCalendario?.(viendoCalendario);
+  }, [viendoHistorico, viendoCalendario, onVistaHistorica, onVistaCalendario]);
 
   useEffect(() => {
     if (estado.fase === "tests" || viendoHistorico) onEstadoSemana?.(false);
@@ -65,13 +69,16 @@ function RaceWeekBanner({ onEstadoSemana, onVistaHistorica }) {
     const etiqueta = estado.fase === "tests" ? "Volver a pretemporada" : "Volver al calendario 2027";
     return <RaceWeekCarreras key="historico-2026" temporada="2026" historico onSiguienteTemporada={volverAlPresente} etiquetaSiguienteTemporada={etiqueta} />;
   }
-
-  if (estado.fase === "tests") return <PretemporadaBanner estado={estado} onAnterior={abrirHistorico} />;
-
+  if (viendoCalendario) {
+    return <RaceWeekCarreras key="calendario-2027" temporada="2027" onAnteriorTemporada={volverAlPresente} etiquetaAnteriorTemporada="Volver a pretemporada" />;
+  }
+  if (estado.fase === "tests") {
+    return <PretemporadaBanner estado={estado} onAnterior={abrirHistorico} onSiguiente={abrirCalendario} />;
+  }
   return <RaceWeekCarreras key={temporada} temporada={temporada} onEstadoSemana={onEstadoSemana} onAnteriorTemporada={estado.fase === "primer-gp" ? abrirHistorico : undefined} />;
 }
 
-function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnteriorTemporada, onSiguienteTemporada, etiquetaSiguienteTemporada }) {
+function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnteriorTemporada, onSiguienteTemporada, etiquetaSiguienteTemporada, etiquetaAnteriorTemporada = "Ver último Gran Premio de 2026" }) {
   const reducirMovimiento = useReducedMotion();
   // El reloj sigue actualizado cada segundo sin reiniciar las animaciones.
   // null: mostrar automáticamente el GP de esta semana (o el siguiente).
@@ -92,8 +99,12 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
         throw new Error("Formato de calendario incorrecto");
       return datos;
     },
-    staleTime: vigenciaCalendario(temporada),
-    refetchInterval: consulta => !historico && estado.fase === "primer-gp" && !consulta.state.data?.carreras?.some(evento => String(evento.round) === "1" && evento.date) ? 30 * MINUTO : false,
+    staleTime: consulta => vigenciaCalendario(temporada, consulta.state.data),
+    refetchOnWindowFocus: true,
+    refetchInterval: consulta => {
+      const datos = consulta.state.data;
+      return !historico && (!datos?.carreras?.length || datos.fuente?.includes("OpenF1")) ? 30 * MINUTO : false;
+    },
     meta: META_PUBLICA,
   });
   const carreras = calendario.data?.carreras ?? [];
@@ -323,16 +334,18 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
   // La lógica de fechas, resultados y consultas permanece igual.
   if (mostrarPrimerGP) return <PretemporadaBanner estado={estado} primerGP onAnterior={onAnteriorTemporada} />;
 
-  const botonVolver = historico && onSiguienteTemporada ? (
+  const volverDuranteCarga = historico ? onSiguienteTemporada : onAnteriorTemporada;
+  const etiquetaVolver = historico ? etiquetaSiguienteTemporada : etiquetaAnteriorTemporada;
+  const botonVolver = volverDuranteCarga ? (
     <button
       type="button"
-      onClick={onSiguienteTemporada}
-      aria-label={etiquetaSiguienteTemporada}
-      title={etiquetaSiguienteTemporada}
+      onClick={volverDuranteCarga}
+      aria-label={etiquetaVolver}
+      title={etiquetaVolver}
       className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 text-center font-nav text-xs font-bold leading-tight text-[#b90000] shadow-sm transition-colors hover:border-[#e10600] hover:bg-[#e10600] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] sm:text-sm dark:border-white/20 dark:bg-black/55 dark:text-[#ff7772] dark:shadow-none dark:hover:bg-[#e10600] dark:hover:text-white dark:focus-visible:outline-white"
     >
-      <span className="hidden sm:inline">{etiquetaSiguienteTemporada}</span>
-      <span className="sm:hidden">{etiquetaSiguienteTemporada === "Volver a pretemporada" ? "Pretemporada" : "Calendario 2027"}</span>
+      <span className="hidden sm:inline">{etiquetaVolver}</span>
+      <span className="sm:hidden">{etiquetaVolver === "Volver a pretemporada" ? "Pretemporada" : etiquetaVolver}</span>
       <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
     </button>
   ) : null;
@@ -375,24 +388,8 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
 
   const sesiones = sesionesCarrera;
 
-  // Compactar las tarjetas solo cuando varias sesiones tienen resultados.
-  // Conservamos el diseño amplio durante los fines de semana por disputar.
-  const sesionesConResultados = sesiones.filter((sesion) => {
-    const tipo = TIPOS_RESULTADO[sesion.id];
-    const esPractica = ["fp1", "fp2", "fp3", "clasificacion_sprint"].includes(
-      tipo,
-    );
-    const podio = esPractica
-      ? practicasDelGP?.resultados?.[tipo]
-      : sesionesDelGP?.resultados?.[tipo];
-    return (
-      sesion.inicio?.getTime() <= ahora &&
-      Array.isArray(podio) &&
-      podio.length > 0
-    );
-  }).length;
-  const disenoCompacto = sesionesConResultados >= 3;
-
+  // El mismo diseño compacto se aplica a GP anteriores, futuros y en curso.
+  // Las tarjetas no cambian de tamaño por la llegada de los resultados.
   const proximaSesion = sesiones.find(
     (sesion) => sesion.inicio && sesion.inicio.getTime() > ahora,
   );
@@ -410,24 +407,24 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
 
   return (
     <section
-      className={`relative isolate w-full min-w-0 overflow-hidden rounded-2xl border border-[#dde1e9] bg-[#f4f5f9] text-[#171923] shadow-[0_12px_30px_rgba(25,28,40,0.08)] dark:border-0 dark:bg-[#0c0e16] dark:text-white dark:shadow-none ${disenoCompacto ? "p-3 sm:p-3.5 xl:p-4" : "p-3 sm:p-4 xl:p-5"}`}
+      className="relative isolate w-full min-w-0 overflow-hidden rounded-2xl border border-[#dde1e9] bg-[#f4f5f9] text-[#171923] shadow-[0_12px_30px_rgba(25,28,40,0.08)] dark:border-0 dark:bg-[#0c0e16] dark:text-white dark:shadow-none p-3 sm:p-3.5 xl:p-4"
     >
       {/* Video decorativo solo en modo oscuro. En modo claro, fondo limpio. */}
       <FondoVideoGP esSemanaCarrera={esCarreraActual} />
 
       {/* Navegar entre Grandes Premios sin salir de Inicio. */}
       <nav
-        className={`relative z-20 flex items-center justify-between gap-2 ${disenoCompacto ? "mb-2" : "mb-4"}`}
+        className="relative z-20 flex items-center justify-between gap-2 mb-2"
         aria-label="Navegación entre Grandes Premios"
       >
         <button
           type="button"
           onClick={() => navegarCarrera(-1)}
           disabled={!hayAnterior}
-          aria-label={anterior === "temporada" ? "Ver último Gran Premio de 2026" : "Ver Gran Premio anterior"}
+          aria-label={anterior === "temporada" ? etiquetaAnteriorTemporada : "Ver Gran Premio anterior"}
           title={
             anterior === "temporada"
-              ? "Último Gran Premio de 2026"
+              ? etiquetaAnteriorTemporada
               : anterior === "gp" ? carrerasOrdenadas[indiceActual - 1].raceName : "Primer Gran Premio"
           }
           className="inline-flex items-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 font-nav text-xs font-bold text-[#292d37] shadow-sm transition-colors hover:border-[#e10600] hover:bg-[#e10600] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#d7dce6] disabled:hover:bg-white/90 sm:text-sm dark:border-white/20 dark:bg-black/55 dark:text-white dark:shadow-none dark:hover:bg-[#e10600] dark:focus-visible:outline-white dark:disabled:hover:border-white/20 dark:disabled:hover:bg-black/55"
@@ -435,11 +432,11 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">Anterior</span>
         </button>
-        <div className={botonVolver ? "flex min-w-0 flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:flex-wrap" : "flex min-w-0 items-center justify-center"}>
+        <div className={historico && botonVolver ? "flex min-w-0 flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:flex-wrap" : "flex min-w-0 items-center justify-center"}>
           <span className="rounded-full border border-[#d7dce6] bg-white/85 px-3 py-1.5 text-center font-nav text-xs font-semibold text-[#4b5364] backdrop-blur-sm dark:border-white/15 dark:bg-black/45 dark:text-white/85">
-            {historico ? "2026 · " : ""}GP {indiceActual + 1} de {carrerasOrdenadas.length}
+            {historico || estado.fase === "tests" ? `${temporada} · ` : ""}GP {indiceActual + 1} de {carrerasOrdenadas.length}
           </span>
-          {botonVolver}
+          {historico && botonVolver}
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -462,7 +459,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
       </nav>
 
       <div
-        className={`relative z-10 grid min-w-0 grid-cols-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.7fr)] ${disenoCompacto ? "gap-3 xl:gap-4" : "gap-5 xl:gap-6"}`}
+        className="relative z-10 grid min-w-0 grid-cols-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.7fr)] gap-3 xl:gap-4 xl:min-h-[530px]"
       >
         {/* INFORMACIÓN DEL GRAN PREMIO */}
         <AnimatePresence mode="wait" initial={false}>
@@ -485,12 +482,12 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
             }}
             className={
               imagenCircuito
-                ? `grid min-w-0 grid-rows-2 ${disenoCompacto ? "gap-2" : "gap-3"}`
+                ? "grid min-w-0 gap-2 xl:grid-rows-[auto_minmax(200px,1fr)]"
                 : "flex min-w-0 flex-col"
             }
           >
             <div
-              className={`rounded-xl border border-[#dfe3ec] bg-white/85 shadow-sm backdrop-blur-[3px] dark:border-white/15 dark:bg-black/45 dark:shadow-none ${disenoCompacto ? "p-3 sm:p-4" : "p-4 sm:p-5"}`}
+              className="rounded-xl border border-[#dfe3ec] bg-white/85 shadow-sm backdrop-blur-[3px] dark:border-white/15 dark:bg-black/45 dark:shadow-none p-3 sm:p-4"
             >
               <span
                 className={`inline-flex w-fit max-w-full items-center gap-2 rounded-full px-4 py-2 font-nav text-sm font-bold uppercase tracking-wider ${
@@ -517,13 +514,13 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
               </span>
 
               <h2
-                className={`font-racing text-3xl font-extrabold uppercase italic leading-tight tracking-tight ${disenoCompacto ? "my-2 sm:text-3xl xl:text-[2rem]" : "mb-4 mt-4 sm:text-4xl xl:text-[2.3rem]"}`}
+                className="font-racing text-3xl font-extrabold uppercase italic leading-tight tracking-tight my-2 sm:text-3xl xl:text-[2rem]"
               >
                 {carrera.raceName}
               </h2>
 
               <div
-                className={`flex flex-col font-nav text-base font-semibold text-[#4c5361] dark:text-white/85 ${disenoCompacto ? "gap-2" : "gap-3"}`}
+                className="flex flex-col font-nav text-base font-semibold text-[#4c5361] dark:text-white/85 gap-2"
               >
                 <p className="m-0 flex items-start gap-2">
                   <MapPin
@@ -586,7 +583,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
             </div>
 
             {imagenCircuito && (
-              <div className="relative min-h-0 w-full overflow-hidden rounded-xl border border-[#d6dae3] bg-[#16141d] shadow-md dark:border-white/20 dark:bg-[#121218]/85 dark:shadow-lg">
+              <div className="relative aspect-[16/9] min-h-0 w-full overflow-hidden rounded-xl border border-[#d6dae3] bg-[#16141d] shadow-md xl:aspect-auto dark:border-white/20 dark:bg-[#121218]/85 dark:shadow-lg">
                 <img
                   src={imagenCircuito}
                   alt={`Circuito ${carrera.Circuit?.circuitName}`}
@@ -600,16 +597,16 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
         </AnimatePresence>
 
         {/* PROGRAMA DEL FIN DE SEMANA */}
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col">
           <div
-            className={`flex flex-wrap items-start justify-between gap-3 ${disenoCompacto ? "mb-2" : "mb-4"}`}
+            className="flex flex-wrap items-start justify-between gap-3 mb-2"
           >
             <div className="min-w-0">
               <h3 className="m-0 font-racing text-xl font-bold uppercase leading-tight sm:text-2xl">
                 Programa del fin de semana
               </h3>
               <p className="mb-0 mt-2 font-nav text-sm font-semibold text-[#667085] dark:text-white/75">
-                Horarios de Argentina (ART · UTC-3)
+                Horarios de Argentina (UTC-3)
               </p>
             </div>
 
@@ -641,7 +638,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
                   duration: reducirMovimiento ? 0 : 0.26,
                   ease: "easeOut",
                 }}
-                className={`grid min-w-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 ${disenoCompacto ? "gap-2" : "gap-3"}`}
+                className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6 xl:flex-1 xl:auto-rows-fr"
               >
                 {sesiones.map((sesion, indice) => {
                   const esProxima = proximaSesion?.id === sesion.id;
@@ -685,7 +682,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
                         delay: reducirMovimiento ? 0 : indice * 0.055,
                         ease: "easeOut",
                       }}
-                      className={`relative isolate flex min-w-0 flex-col overflow-hidden rounded-xl border transition-[border-color,background-color,box-shadow] ${disenoCompacto ? "p-2.5 sm:p-3" : "p-3.5 sm:p-4"} duration-200 ${columnasSesion(sesiones.length, indice)} ${
+                      className={`relative isolate flex min-w-0 flex-col overflow-hidden rounded-xl border transition-[border-color,background-color,box-shadow] p-2.5 sm:p-3 duration-200 ${columnasSesion(sesiones.length, indice)} ${
                         esProxima
                           ? "border-[#e10600] bg-[#fff1f1]/95 shadow-[0_0_0_1px_rgba(225,6,0,0.13)] backdrop-blur-[8px] dark:bg-[#34171f]/85 dark:shadow-[0_0_0_1px_rgba(225,6,0,0.25)]"
                           : "border-[#dce1e9] bg-white/90 shadow-sm backdrop-blur-[8px] hover:border-[#e10600]/70 hover:bg-white dark:border-white/20 dark:bg-[#181b26]/75 dark:shadow-none dark:hover:bg-[#202431]/85"
@@ -705,7 +702,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
                         />
                       )}
                       <div
-                        className={`relative z-10 flex flex-wrap items-center justify-between gap-2 ${disenoCompacto ? "mb-1.5" : "mb-3"}`}
+                        className="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-1.5"
                       >
                         <span className="inline-flex rounded-md bg-[#edf0f5] px-2.5 py-1 font-racing text-xs font-extrabold text-[#374151] dark:bg-white/15 dark:text-white">
                           {sesion.abreviatura}
@@ -741,13 +738,13 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
                       </div>
 
                       <h4
-                        className={`relative z-10 mt-0 font-racing text-sm font-extrabold uppercase leading-snug sm:text-base ${disenoCompacto ? "mb-1.5" : "mb-3"}`}
+                        className="relative z-10 mt-0 font-racing text-sm font-extrabold uppercase leading-snug sm:text-base mb-1.5"
                       >
                         {sesion.nombre}
                       </h4>
 
                       <div
-                        className={`relative z-10 flex flex-col font-nav text-sm font-semibold text-[#505a6b] dark:text-white/85 ${disenoCompacto ? "gap-1 xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-3 xl:gap-y-1" : "gap-2"}`}
+                        className="relative z-10 flex flex-col font-nav text-sm font-semibold text-[#505a6b] dark:text-white/85 gap-1 xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-3 xl:gap-y-1"
                       >
                         <span className="flex items-center gap-2">
                           <CalendarDays
@@ -767,7 +764,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
                         </span>
                       </div>
 
-                      <div className="relative z-10">
+                      <div className="relative z-10 mt-auto">
                         <AnimatePresence mode="wait" initial={false}>
                           <motion.div
                             key={
@@ -796,15 +793,15 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
                           >
                             {hayResultados ? (
                               <div
-                                className={`${disenoCompacto ? "mt-2 pt-2" : "mt-4 pt-3"} border-t border-[#dce1e9] dark:border-white/20`}
+                                className="mt-2 pt-2 border-t border-[#dce1e9] dark:border-white/20"
                               >
                                 <p
-                                  className={`m-0 font-nav font-bold uppercase tracking-wider text-[#6b7280] dark:text-white/65 ${disenoCompacto ? "text-[10px]" : "text-[11px]"}`}
+                                  className="m-0 font-nav font-bold uppercase tracking-wider text-[#6b7280] dark:text-white/65 text-[10px]"
                                 >
                                   Resultados disponibles
                                 </p>
                                 <div
-                                  className={`${disenoCompacto ? "mt-1.5 gap-1" : "mt-3 gap-2"} flex flex-col`}
+                                  className="mt-1.5 gap-1 flex flex-col"
                                 >
                                   {podio.map((piloto, puestoIndice) => {
                                     const color =
@@ -834,7 +831,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
                                             ? 0
                                             : puestoIndice * 0.075,
                                         }}
-                                        className={`flex min-w-0 items-center font-nav ${disenoCompacto ? "gap-1.5 text-xs sm:text-[13px]" : "gap-2 text-sm"}`}
+                                        className="flex min-w-0 items-center font-nav gap-1.5 text-xs sm:text-[13px]"
                                       >
                                         <span className="w-5 shrink-0 font-bold text-[#555e6c] dark:text-white/75">
                                           {piloto.posicion}°
@@ -856,7 +853,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
                                 </div>
                                 <Link
                                   to={`/resultados?temporada=${temporadaCarrera}&ronda=${rondaCarrera}&tipo=${tipoResultado}`}
-                                  className={`${disenoCompacto ? "mt-2 text-xs" : "mt-4 text-sm"} inline-flex items-center gap-1.5 font-nav font-bold text-[#bf0d08] no-underline hover:underline dark:text-[#ff7772]`}
+                                  className="mt-2 text-xs inline-flex items-center gap-1.5 font-nav font-bold text-[#bf0d08] no-underline hover:underline dark:text-[#ff7772]"
                                 >
                                   Ver resultados completos
                                   <ArrowRight
@@ -867,7 +864,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
                               </div>
                             ) : (
                               <div
-                                className={`${disenoCompacto ? "mt-2 pt-2" : "mt-4 pt-3"} border-t border-[#dce1e9] dark:border-white/20`}
+                                className="mt-2 pt-2 border-t border-[#dce1e9] dark:border-white/20"
                               >
                                 {!sesion.inicio ? (
                                   <span className="font-nav text-sm text-[#697283] dark:text-white/75">
@@ -886,7 +883,7 @@ function RaceWeekCarreras({ temporada, onEstadoSemana, historico = false, onAnte
                                     <span className="block font-nav text-[11px] font-bold uppercase tracking-wider text-[#717a89] dark:text-white/65">
                                       Comienza en
                                     </span>
-                                    <strong className="mt-1 block font-racing text-base font-extrabold text-[#cc0b05] sm:text-lg dark:text-[#ff4545]">
+                                    <strong className="mt-1 block font-racing text-base font-extrabold tabular-nums text-[#cc0b05] dark:text-[#ff4545]">
                                       {calcularCuentaRegresiva(
                                         sesion.inicio.getTime() - ahora,
                                       )}

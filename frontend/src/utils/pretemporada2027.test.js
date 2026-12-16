@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DIAS_TEST, estadoPretemporada } from './pretemporada2027.js'
+import { DIAS_TEST, estadoPretemporada, HORARIOS_PROVISIONALES_2027, horarioProvisional } from './pretemporada2027.js'
 
 const estado = fecha => estadoPretemporada(Date.parse(fecha))
 test('pretemporada visible durante el receso con cuatro fechas oficiales', () => {
@@ -37,4 +37,11 @@ test('el mapa de Baréin es un recurso local reutilizable por Race Week', async 
   const mapa = obtenerImagenCircuito('bahrain')
   assert.equal(mapa, '/circuitos/bahrain.avif')
   assert.ok(existsSync(new URL(`../../public${mapa}`, import.meta.url)))
+})
+
+test('horarios de los cuatro tests en Argentina y rechazo de fechas incompatibles', () => {
+  const jornadas = estado('2026-12-16T12:00:00Z').jornadas
+  assert.ok(jornadas.every(j => horarioProvisional(j, HORARIOS_PROVISIONALES_2027) === '01:00 – 09:00 (ARG)'))
+  assert.equal(horarioProvisional(jornadas[0], []), null)
+  assert.equal(horarioProvisional(jornadas[0], [{ numero: 1, inicio: '2027-02-25T04:00:00Z', fin: '2027-02-25T12:00:00Z' }]), null)
 })

@@ -23,6 +23,8 @@ export function esGPConsolidado(carrera) {
   return Number.isFinite(salida) && Date.now() > salida + 24 * HORA;
 }
 
-export function vigenciaCalendario(temporada) {
-  return esTemporadaHistorica(temporada) ? Infinity : 6 * HORA;
+export function vigenciaCalendario(temporada, datos) {
+  // Un calendario vacío, provisional o complementado se revalida aunque cambie el año.
+  if (!datos?.carreras?.length || datos.fuente === "OpenF1" || datos.fuente === "Jolpica/OpenF1") return 30 * MINUTO;
+  return esTemporadaHistorica(temporada) ? Infinity : 30 * MINUTO;
 }

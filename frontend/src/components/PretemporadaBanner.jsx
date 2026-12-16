@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { HORARIOS_PROVISIONALES_2027, horarioProvisional } from '../utils/pretemporada2027';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Flag, MapPin } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import FondoVideoGP from './FondoVideoGP';
@@ -25,8 +27,25 @@ function MapaBarein() {
   );
 }
 
-export default function PretemporadaBanner({ estado, primerGP = false, onAnterior }) {
+export default function PretemporadaBanner({ estado, primerGP = false, onAnterior, onSiguiente, etiquetaAnterior = "Ver último Gran Premio de 2026" }) {
   const reducirMovimiento = useReducedMotion();
+  const consultaHorarios = useQuery({
+    queryKey: ['publico', 'pretemporada', '2027'],
+    queryFn: async ({ signal }) => {
+      const respuesta = await fetch('/api/pretemporada?temporada=2027', { signal });
+      if (!respuesta.ok) throw new Error('Horarios de tests no disponibles');
+      const datos = await respuesta.json();
+      if (!Array.isArray(datos.jornadas)) throw new Error('Programa inválido');
+      return datos;
+    },
+    enabled: !primerGP,
+    staleTime: 30 * 60 * 1000,
+    refetchInterval: 30 * 60 * 1000,
+    retry: 1,
+    refetchOnWindowFocus: true,
+  });
+  const horarios = primerGP ? [] : consultaHorarios.data?.jornadas ?? HORARIOS_PROVISIONALES_2027;
+  const etiquetaHorarios = primerGP || horarios.length === 0 ? 'Horarios a confirmar' : 'Horarios provisionales (ARG)';
   const dias = primerGP ? estado.diasHastaGP : estado.diasHastaTests;
   const jornadas = primerGP ? ['2027-03-12', '2027-03-13', '2027-03-14'].map((fecha, i) => ({ fecha, numero: i + 1, estado: fecha < estado.hoy ? 'Jornada pasada' : fecha === estado.hoy ? 'Hoy' : 'Próximamente' })) : estado.jornadas;
   const enFecha = dias === 0;
@@ -35,11 +54,11 @@ export default function PretemporadaBanner({ estado, primerGP = false, onAnterio
       <FondoVideoGP esSemanaCarrera={false} />
       {onAnterior && (
         <nav className="relative z-20 mb-2 flex items-center justify-between gap-2" aria-label="Navegación entre Grandes Premios y pretemporada">
-          <button type="button" onClick={onAnterior} aria-label="Ver último Gran Premio de 2026" title="Último Gran Premio de 2026" className="inline-flex items-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 font-nav text-xs font-bold text-[#292d37] shadow-sm transition-colors hover:border-[#e10600] hover:bg-[#e10600] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] sm:text-sm dark:border-white/20 dark:bg-black/55 dark:text-white dark:shadow-none dark:hover:bg-[#e10600] dark:focus-visible:outline-white">
+          <button type="button" onClick={onAnterior} aria-label={etiquetaAnterior} title={etiquetaAnterior} className="inline-flex items-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 font-nav text-xs font-bold text-[#292d37] shadow-sm transition-colors hover:border-[#e10600] hover:bg-[#e10600] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] sm:text-sm dark:border-white/20 dark:bg-black/55 dark:text-white dark:shadow-none dark:hover:bg-[#e10600] dark:focus-visible:outline-white">
             <ChevronLeft className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Anterior</span>
           </button>
           <span className="rounded-full border border-[#d7dce6] bg-white/85 px-3 py-1.5 text-center font-nav text-xs font-semibold dark:border-white/15 dark:bg-black/45">{primerGP ? 'GP 1 · 2027' : 'Tests · 2027'}</span>
-          <button type="button" disabled aria-label="No hay evento siguiente" className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 font-nav text-xs font-bold opacity-35 sm:text-sm dark:border-white/20 dark:bg-black/55">
+          <button type="button" onClick={onSiguiente} disabled={!onSiguiente} aria-label={onSiguiente ? "Ver primer Gran Premio de 2027" : "No hay evento siguiente"} title={onSiguiente ? "Primer Gran Premio de 2027" : undefined} className="inline-flex items-center gap-1 rounded-lg border border-[#d7dce6] bg-white/90 px-3 py-2 font-nav text-xs font-bold text-[#292d37] shadow-sm transition-colors hover:border-[#e10600] hover:bg-[#e10600] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e10600] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white/90 sm:text-sm dark:border-white/20 dark:bg-black/55 dark:text-white dark:hover:bg-[#e10600] dark:disabled:hover:bg-black/55">
             <span className="hidden sm:inline">Siguiente</span><ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </nav>
@@ -57,7 +76,7 @@ export default function PretemporadaBanner({ estado, primerGP = false, onAnterio
               <p className="m-0 flex items-start gap-2"><MapPin className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#e10600]" aria-hidden="true" />Bahrain International Circuit</p>
               <p className="m-0 flex items-center gap-2.5"><span className="inline-flex h-6 w-6 shrink-0 overflow-hidden rounded-full border border-black/10 dark:border-white/20"><img src="/banderas/barein.avif" alt="" className="h-full w-full object-cover" /></span>Sakhir · Baréin</p>
               <p className="m-0 flex items-center gap-2"><CalendarDays className="h-[18px] w-[18px] shrink-0 text-[#e10600]" aria-hidden="true" />{primerGP ? '12 al 14 de marzo de 2027' : '24 al 27 de febrero de 2027'}</p>
-              <p className="m-0 flex items-center gap-2"><Clock3 className="h-[18px] w-[18px] shrink-0 text-[#e10600]" aria-hidden="true" />Horarios a confirmar</p>
+              <p className="m-0 flex items-center gap-2"><Clock3 className="h-[18px] w-[18px] shrink-0 text-[#e10600]" aria-hidden="true" />{etiquetaHorarios}</p>
             </div>
           </div>
           <MapaBarein />
@@ -66,25 +85,25 @@ export default function PretemporadaBanner({ estado, primerGP = false, onAnterio
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h3 className="m-0 font-racing text-xl font-bold uppercase leading-tight sm:text-2xl">{primerGP ? 'Fechas del fin de semana' : 'Programa de pretemporada'}</h3>
-              <p className="mb-0 mt-2 font-nav text-sm font-semibold text-[#667085] dark:text-white/75">Horarios a confirmar</p>
+              <p className="mb-0 mt-2 font-nav text-sm font-semibold text-[#667085] dark:text-white/75">{etiquetaHorarios}</p>
             </div>
             <span className="inline-flex shrink-0 rounded-full border border-[#d6dce6] bg-white/80 px-3 py-1 font-nav text-sm font-semibold text-[#505869] backdrop-blur-sm dark:border-white/20 dark:bg-black/40 dark:text-white/90">{jornadas.length} jornadas</span>
           </div>
           <div className={`${tarjeta} text-center`}>
             <p className="m-0 font-nav text-xs font-bold uppercase tracking-widest text-[#b90000] dark:text-[#ff7772]">{enFecha ? 'Fecha programada' : (primerGP ? 'Faltan para el primer Gran Premio' : 'Faltan para los tests')}</p>
             {enFecha ? <p className="my-1 font-racing text-2xl font-bold uppercase">{primerGP ? 'Fin de semana de carrera' : 'Jornadas de pretemporada'}</p> : <div className="my-1 flex items-baseline justify-center gap-2"><strong className="font-racing text-4xl font-extrabold leading-none tabular-nums sm:text-5xl">{dias}</strong><span className="font-nav text-base font-bold uppercase">{dias === 1 ? 'día' : 'días'}</span></div>}
-            <p className="m-0 font-nav text-sm text-[#4c5361] dark:text-white/75">Cuenta por fecha local de Baréin. La hora de inicio aún no está confirmada.</p>
+            <p className="m-0 font-nav text-sm text-[#4c5361] dark:text-white/75">Cuenta por fecha local de Baréin. Los horarios aún no son oficiales.</p>
           </div>
           <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:flex-1 xl:auto-rows-fr">
             {jornadas.map(jornada => (
               <article key={jornada.fecha} className={`${tarjetaJornada} ${jornada.estado === 'Hoy' ? 'border-[#e10600] dark:border-[#e10600]' : ''}`}>
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2"><span className="rounded-md bg-[#edf0f5] px-2.5 py-1 font-racing text-xs font-extrabold text-[#374151] dark:bg-white/15 dark:text-white">DÍA {jornada.numero}</span><span className="font-nav text-xs font-bold text-[#b90000] dark:text-[#ff7772]">{jornada.estado}</span></div>
                 <p className="m-0 font-racing text-sm font-extrabold uppercase leading-snug sm:text-base">{new Date(`${jornada.fecha}T12:00:00Z`).toLocaleDateString('es-AR', { timeZone: 'Asia/Bahrain', weekday: 'long', day: 'numeric', month: 'long' })}</p>
-                <p className="mb-0 mt-2 flex items-center gap-2 font-nav text-sm font-semibold text-[#4c5361] dark:text-white/75"><Clock3 className="h-4 w-4 shrink-0 text-[#e10600]" aria-hidden="true" />Horarios a confirmar</p>
+                <p className="mb-0 mt-2 flex items-center gap-2 font-nav text-sm font-semibold text-[#4c5361] dark:text-white/75"><Clock3 className="h-4 w-4 shrink-0 text-[#e10600]" aria-hidden="true" />{horarioProvisional(jornada, horarios) || 'Horario a confirmar'}</p>
               </article>
             ))}
           </div>
-          <p className="m-0 font-nav text-xs text-[#4c5361] dark:text-white/75">{primerGP ? 'Fechas oficiales; el programa de sesiones se cargará cuando esté disponible en el calendario.' : 'Fechas oficiales. Los tests no cuentan para el campeonato. Los horarios se mostrarán como pendientes hasta actualizar esta configuración.'}</p>
+          <p className="m-0 font-nav text-xs text-[#4c5361] dark:text-white/75">{primerGP ? 'Fechas oficiales; el programa de sesiones se cargará cuando esté disponible en el calendario.' : (consultaHorarios.data ? 'Horarios provisionales de OpenF1, expresados en hora argentina y sujetos a cambios. Los tests no cuentan para el campeonato.' : 'Últimos horarios provisionales de OpenF1 (16/12/2026), sujetos a cambios. Los tests no cuentan para el campeonato.')}</p>
         </div>
       </div>
     </motion.section>

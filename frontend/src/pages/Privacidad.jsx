@@ -11,7 +11,7 @@ export default function Privacidad() {
           <p>Al registrarte se guardan tu nombre de usuario, correo electrónico y contraseña protegida mediante un hash. También se almacenan los favoritos, el avatar y las preferencias de recordatorios que elijas.</p>
         </section>
         <section><h2 className="text-lg font-bold">Sesiones y seguridad</h2>
-          <p>El inicio de sesión utiliza una cookie de sesión protegida, con vencimiento de siete días. El servidor mantiene un registro de sesiones activas para poder invalidarlas cuando cerrás sesión.</p>
+          <p>El inicio de sesión utiliza cookies protegidas. En cuentas de usuario, una cookie adicional mantiene la sesión hasta 365 días y se renueva automáticamente cuando utilizás el sitio. Las cuentas administrativas conservan el vencimiento de siete días. El servidor mantiene un registro de sesiones activas para poder invalidarlas cuando cerrás sesión o restablecés la contraseña.</p>
         </section>
         <section><h2 className="text-lg font-bold">Correo y Telegram</h2>
           <p>Si activás recordatorios por correo, Neumático Rojo utiliza Resend para enviarlos. Si vinculás Telegram, se guardan los datos necesarios de esa vinculación para entregar tus avisos. Podés desactivar cada canal desde Mi Perfil.</p>

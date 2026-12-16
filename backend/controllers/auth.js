@@ -1,10 +1,14 @@
 // NeumaticoRojo — controlador auth.
 const model = require('../models/auth')
 const bcrypt = require('bcryptjs')
-const jwt = require('jsonwebtoken')
 const { createHash, timingSafeEqual, randomUUID } = require('node:crypto')
 const modeloFavoritos = require('../models/favoritos')
 const sesiones = require('../models/sesiones')
+const {
+  COOKIE_ACCESO, COOKIE_RECUERDO, DURACION_ACCESO, DURACION_RECUERDO,
+  ahoraUnix, esAdministrador, opcionesCookie, leerCredencial, mismaSesion,
+  enviarCredencial, limpiarCookies
+} = require('../services/sesionPersistente')
 
 // Por defecto el registro es privado. Solo se abre expresamente en el lanzamiento.
 const registroAbierto = () => process.env.REGISTRO_ABIERTO === 'true'
@@ -193,34 +197,17 @@ const iniciarSesion = async (req, res) => {
     }
 
     const idSesion = randomUUID()
+    const ahora = ahoraUnix()
+    const datos = { id_usuario: usuario.id_usuario, rol: perfiles[0].rol, jti: idSesion }
+    const persistente = !esAdministrador(datos.rol)
+    const expiraBD = ahora + (persistente ? DURACION_RECUERDO : DURACION_ACCESO)
+    await sesiones.crearSesion(idSesion, datos.id_usuario, expiraBD)
 
-    const token = jwt.sign(
-      {
-        id_usuario: usuario.id_usuario,
-        rol: usuario.rol
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: '7d',
-        algorithm: 'HS256',
-        jwtid: idSesion
-      }
-    )
-
-    await sesiones.crearSesion(
-      idSesion,
-      usuario.id_usuario,
-      jwt.decode(token).exp
-    )
-
-    // 6. Guardar el token en una cookie protegida
-    res.cookie('nr_sesion', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/'
-    })
+    // Mantener una credencial de acceso de 7 días. El recuerdo de 365 días
+    // se renueva en segundo plano para cuentas normales cuando usan la web.
+    if (persistente) enviarCredencial(res, datos, 'recuerdo', expiraBD)
+    else res.clearCookie(COOKIE_RECUERDO, opcionesCookie())
+    enviarCredencial(res, datos, 'acceso', ahora + DURACION_ACCESO, persistente)
 
     // 7. Responder con el mismo perfil que devuelve /api/usuario-actual.
     // No se expone la contraseña ni su hash.
@@ -261,42 +248,19 @@ const usuarioActual = async (req, res) => {
 }
 
 const cerrarSesion = async (req, res) => {
-  const token = req.cookies?.nr_sesion
-
-  if (token) {
-    let datos
-
-    try {
-      datos = jwt.verify(token, process.env.JWT_SECRET, {
-        algorithms: ['HS256']
-      })
-    } catch {
-      // Token inválido o vencido.
+  const acceso = leerCredencial(req.cookies?.[COOKIE_ACCESO], 'acceso')
+  const recuerdo = leerCredencial(req.cookies?.[COOKIE_RECUERDO], 'recuerdo')
+  // El logout funciona aunque ya haya expirado el token corto.
+  try {
+    if (acceso) await sesiones.eliminarSesion(acceso.jti, acceso.id_usuario)
+    if (recuerdo && !mismaSesion(acceso, recuerdo)) {
+      await sesiones.eliminarSesion(recuerdo.jti, recuerdo.id_usuario)
     }
-
-    if (
-      datos?.jti &&
-      Number.isInteger(datos.id_usuario) &&
-      datos.id_usuario > 0
-    ) {
-      try {
-        await sesiones.eliminarSesion(datos.jti, datos.id_usuario)
-      } catch (error) {
-        console.error('Error al cerrar sesión:', error.message)
-
-        return res.status(500).json({
-          mensaje: 'No se pudo cerrar la sesión'
-        })
-      }
-    }
+  } catch (error) {
+    console.error('Error al cerrar sesión:', error.message)
+    return res.status(500).json({ mensaje: 'No se pudo cerrar la sesión' })
   }
-
-  res.clearCookie('nr_sesion', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/'
-  })
+  limpiarCookies(res)
 
   res.json({
     mensaje: 'Sesión cerrada correctamente'

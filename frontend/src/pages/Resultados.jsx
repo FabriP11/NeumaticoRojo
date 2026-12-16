@@ -1,8 +1,9 @@
 import EncabezadoSeccion from "../components/EncabezadoSeccion";
 import { ESTILOS_PODIO_CARRERA, archivoBanderaPais } from "../utils/resultadosPresentacion";
 import BanderaFondoGP from "../components/resultados/BanderaFondoGP";
-import { TEMPORADAS, temporadaSeleccionada } from "../utils/temporadas";
+import { TEMPORADAS_CALENDARIO, temporadaCalendarioSeleccionada } from "../utils/temporadas";
 import { useEffect } from "react";
+import useRelojVisible from "../hooks/useRelojVisible";
 import { useQuery } from "@tanstack/react-query";
 import { DIA, MINUTO, META_PUBLICA, esGPConsolidado, esTemporadaHistorica, vigenciaCalendario } from "../utils/cachePublica";
 import { motion, useReducedMotion } from "motion/react";
@@ -24,7 +25,7 @@ import FotoPiloto from "../components/FotoPiloto";
 import { SkeletonFilas } from "../components/Skeletons";
 
 
-import { hayPodio, puedeConsultarPracticas } from "../utils/disponibilidadResultados";
+import { hayPodio, puedeConsultarPracticas, puedeConsultarResultados } from "../utils/disponibilidadResultados";
 
 function Resultados() {
   const reducirMovimiento = useReducedMotion();
@@ -35,7 +36,7 @@ function Resultados() {
   const rondaURL = parametros.get("ronda");
   const tipoURL = parametros.get("tipo");
 
-  const temporada = temporadaSeleccionada(temporadaURL);
+  const temporada = temporadaCalendarioSeleccionada(temporadaURL);
   const ronda = /^[1-9]\d*$/.test(rondaURL ?? "") ? rondaURL : "1";
   const tiposValidos = [
     "fp1",
@@ -62,7 +63,12 @@ function Resultados() {
       if (!Array.isArray(resultado?.carreras)) throw new Error("Formato de calendario inválido");
       return resultado;
     },
-    staleTime: vigenciaCalendario(temporada),
+    staleTime: consulta => vigenciaCalendario(temporada, consulta.state.data),
+    refetchOnWindowFocus: true,
+    refetchInterval: consulta => {
+      const datos = consulta.state.data;
+      return !datos?.carreras?.length || datos.fuente?.includes("OpenF1") ? 30 * 60 * 1000 : false;
+    },
     meta: META_PUBLICA,
   });
   const carreras = calendario.data?.carreras ?? [];
@@ -73,12 +79,16 @@ function Resultados() {
   const banderaGP = archivoBanderaPais(paisGP);
   const consolidado = esGPConsolidado(carreraSeleccionada);
   const temporadaHistorica = esTemporadaHistorica(temporada);
+  const ahora = useRelojVisible(MINUTO);
+  const consultarResultados = puedeConsultarResultados(carreraSeleccionada, ahora);
+  const consultarPracticas = Number(temporada) >= 2023 && puedeConsultarPracticas(carreraSeleccionada, ahora);
+  const gpProgramado = Boolean(carreraSeleccionada && !consultarResultados && !consultarPracticas);
 
   // Guarda por temporada y ronda qué sesiones están publicadas.
   // Durante un fin de semana activo sigue comprobando cada dos minutos.
   const disponibilidad = useQuery({
     queryKey: ["publico", "disponibilidad-sesiones", temporada, ronda],
-    enabled: Boolean(carreraSeleccionada),
+    enabled: Boolean(carreraSeleccionada && (consultarResultados || consultarPracticas)),
     queryFn: async ({ signal }) => {
       const obtenerResumen = async (url) => {
         const respuesta = await fetch(url, { signal });
@@ -86,8 +96,8 @@ function Resultados() {
         return respuesta.json();
       };
       const consultas = [
-        obtenerResumen(`/api/resumen-sesiones?temporada=${temporada}&ronda=${ronda}`),
-        Number(temporada) >= 2023 && puedeConsultarPracticas(carreraSeleccionada)
+        consultarResultados ? obtenerResumen(`/api/resumen-sesiones?temporada=${temporada}&ronda=${ronda}`) : Promise.resolve(null),
+        consultarPracticas
           ? obtenerResumen(`/api/resumen-practicas?temporada=${temporada}&fecha=${carreraSeleccionada.date}`)
           : Promise.resolve(null),
       ];
@@ -200,7 +210,7 @@ function Resultados() {
   };
 
   const estaCargando =
-    cargandoCarreras || (Boolean(carreraSeleccionada) && !disponibilidadLista && disponibilidad.isPending) || cargandoResultados;
+    cargandoCarreras || (Boolean(carreraSeleccionada) && !gpProgramado && !disponibilidadLista && disponibilidad.isPending) || cargandoResultados;
   const mensajeError = errorCarreras ||
     (!disponibilidad.data && disponibilidad.isError ? "No se pudo comprobar la disponibilidad de sesiones" : "") ||
     errorResultados;
@@ -282,7 +292,7 @@ function Resultados() {
                   onChange={cambiarTemporada}
                   className="w-full appearance-none rounded-lg border border-slate-300 bg-white dark:border-white/10 dark:bg-[#101117] px-3 py-2.5 pr-10 text-base sm:text-sm font-semibold text-[#15151d] dark:text-white outline-none transition-colors hover:border-slate-400 dark:hover:border-white/25 focus:border-[#e10600] focus:ring-2 focus:ring-[#e10600]/20"
                 >
-                  {TEMPORADAS.map((anio) => (
+                  {TEMPORADAS_CALENDARIO.map((anio) => (
                     <option key={anio} value={anio}>
                       Temporada {anio}
                     </option>

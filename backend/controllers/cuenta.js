@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs')
 const pool = require('../models/db')
 const { eliminarDatosCuenta } = require('../services/eliminarCuenta')
+const { limpiarCookies } = require('../services/sesionPersistente')
 
 const eliminarCuenta = async (req, res) => {
   const { contrasena, confirmacion } = req.body || {}
@@ -34,12 +35,7 @@ const eliminarCuenta = async (req, res) => {
     await eliminarDatosCuenta(conexion, req.idUsuario)
     await conexion.commit()
 
-    res.clearCookie('nr_sesion', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/'
-    })
+    limpiarCookies(res)
     return res.json({ mensaje: 'Cuenta eliminada correctamente' })
   } catch (error) {
     if (conexion) {

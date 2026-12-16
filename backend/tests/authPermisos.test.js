@@ -97,9 +97,16 @@ const modeloSesionesSimulado = {
       sesion &&
       sesion.idUsuario === idUsuario &&
       sesion.expiraUnix > Math.floor(Date.now() / 1000)
-    return [activa ? [{ id_sesion: idSesion }] : []]
+    const usuario = usuarios.find(u => u.id_usuario === idUsuario)
+    return [activa && usuario ? [{ id_sesion: idSesion, expira_unix: sesion.expiraUnix, rol: usuario.rol }] : []]
   },
 
+  async renovarSesion (idSesion, idUsuario, expiraAnterior, expiraNueva) {
+    const sesion = sesionesActivas.get(idSesion)
+    const coincide = sesion?.idUsuario === idUsuario && sesion.expiraUnix === expiraAnterior
+    if (coincide) sesion.expiraUnix = expiraNueva
+    return [{ affectedRows: coincide ? 1 : 0 }]
+  },
   async eliminarSesion (idSesion, idUsuario) {
     const sesion = sesionesActivas.get(idSesion)
     if (sesion?.idUsuario === idUsuario) sesionesActivas.delete(idSesion)
@@ -149,6 +156,8 @@ function crearRespuesta () {
     body: null,
     cookieEnviada: null,
     cookieEliminada: null,
+    cookiesEnviadas: {},
+    cookiesEliminadas: {},
     status (codigo) {
       this.statusCode = codigo
       return this
@@ -159,10 +168,12 @@ function crearRespuesta () {
     },
     cookie (nombre, valor, opciones) {
       this.cookieEnviada = { nombre, valor, opciones }
+      this.cookiesEnviadas[nombre] = this.cookieEnviada
       return this
     },
     clearCookie (nombre, opciones) {
       this.cookieEliminada = { nombre, opciones }
+      this.cookiesEliminadas[nombre] = this.cookieEliminada
       return this
     }
   }
@@ -371,13 +382,21 @@ test('login: acepta correo y crea cookie httpOnly con JWT valido', async () => {
   assert.equal(res.cookieEnviada.nombre, 'nr_sesion')
   assert.equal(res.cookieEnviada.opciones.httpOnly, true)
   assert.equal(res.cookieEnviada.opciones.sameSite, 'lax')
-  assert.equal(res.cookieEnviada.opciones.maxAge, 604800000)
+  assert.ok(res.cookieEnviada.opciones.maxAge >= 604799000 && res.cookieEnviada.opciones.maxAge <= 604800000)
   assert.equal(res.cookieEnviada.opciones.secure, false) // NODE_ENV = test
   const datos = jwt.verify(res.cookieEnviada.valor, SECRET_PRUEBAS, {
     algorithms: ['HS256']
   })
   assert.equal(datos.id_usuario, usuario.id_usuario)
   assert.ok(datos.jti)
+  assert.equal(datos.tipo_sesion, 'acceso')
+  const recuerdo = res.cookiesEnviadas.nr_recordarme
+  assert.ok(recuerdo.opciones.httpOnly)
+  assert.ok(recuerdo.opciones.maxAge >= 31535999000)
+  const datosRecuerdo = jwt.verify(recuerdo.valor, SECRET_PRUEBAS)
+  assert.equal(datosRecuerdo.tipo_sesion, 'recuerdo')
+  assert.equal(datosRecuerdo.jti, datos.jti)
+  assert.equal(sesionesActivas.get(datos.jti).expiraUnix, datosRecuerdo.exp)
   assert.equal(sesionesActivas.get(datos.jti)?.idUsuario, usuario.id_usuario)
   assert.equal('contrasena_hash' in res.body.usuario, false)
 })
@@ -474,14 +493,16 @@ test('requerirSesion: bloquea solicitudes sin cookie', async () => {
 })
 
 test('requerirSesion: acepta JWT valido y coloca idUsuario', async () => {
-  const req = { cookies: { nr_sesion: tokenValido(8) } }
+  const usuario = await crearUsuario()
+  const req = { cookies: { nr_sesion: tokenValido(usuario.id_usuario) } }
   const res = crearRespuesta()
   let paso = false
   await requerirSesion(req, res, () => {
     paso = true
   })
   assert.equal(paso, true)
-  assert.equal(req.idUsuario, 8)
+  assert.equal(req.idUsuario, usuario.id_usuario)
+  assert.ok(res.cookiesEnviadas.nr_recordarme)
 })
 
 test('requerirSesion: rechaza identificadores de usuario invalidos', async () => {
@@ -564,4 +585,80 @@ test('requerirAdministrador: cuenta que ya no existe devuelve 401', async () => 
   })
   assert.equal(res.statusCode, 401)
   assert.equal(paso, false)
+})
+
+const { firmar, ahoraUnix, DURACION_RECUERDO, DURACION_ACCESO, INTERVALO_RENOVACION } = require('../services/sesionPersistente')
+
+test('sesión persistente: recupera acceso sin cookie de siete días y renueva vencimiento', async () => {
+  const usuario = await crearUsuario()
+  const idSesion = randomUUID()
+  const datos = { id_usuario: usuario.id_usuario, jti: idSesion, rol: 'usuario' }
+  const expira = ahoraUnix() + DURACION_RECUERDO - INTERVALO_RENOVACION - 60
+  sesionesActivas.set(idSesion, { idUsuario: usuario.id_usuario, expiraUnix: expira })
+  const recuerdo = firmar(datos, 'recuerdo', expira)
+  const res = crearRespuesta()
+  const req = { cookies: { nr_recordarme: recuerdo } }
+  await ejecutarUsuarioActual(req, res)
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.body.usuario.id_usuario, usuario.id_usuario)
+  assert.ok(res.cookiesEnviadas.nr_sesion)
+  assert.ok(res.cookiesEnviadas.nr_recordarme)
+  assert.ok(sesionesActivas.get(idSesion).expiraUnix > expira)
+  // Cierre manual con solo el recuerdo: las dos cookies y la sesión se revocan.
+  const cierre = crearRespuesta()
+  await auth.cerrarSesion({ cookies: { nr_recordarme: res.cookiesEnviadas.nr_recordarme.valor } }, cierre)
+  assert.ok(cierre.cookiesEliminadas.nr_sesion && cierre.cookiesEliminadas.nr_recordarme)
+  assert.equal(sesionesActivas.has(idSesion), false)
+  const reuso = crearRespuesta()
+  await ejecutarUsuarioActual({ cookies: { nr_recordarme: recuerdo } }, reuso)
+  assert.equal(reuso.statusCode, 401)
+})
+
+test('sesión persistente: una credencial de recuerdo no sirve como credencial de acceso', async () => {
+  const usuario = await crearUsuario()
+  const jti = randomUUID()
+  const expira = ahoraUnix() + DURACION_RECUERDO
+  sesionesActivas.set(jti, { idUsuario: usuario.id_usuario, expiraUnix: expira })
+  const recuerdo = firmar({ jti, id_usuario: usuario.id_usuario }, 'recuerdo', expira)
+  const res = crearRespuesta()
+  await ejecutarUsuarioActual({ cookies: { nr_sesion: recuerdo } }, res)
+  assert.equal(res.statusCode, 401)
+})
+
+test('administrador: mantiene siete días y no puede ingresar mediante recuerdo', async () => {
+  const usuario = await crearUsuario({ rol: 'admin' })
+  const res = crearRespuesta()
+  await auth.iniciarSesion({ body: { correo: usuario.email || 'piloto@ejemplo.test', contrasena: 'ClaveSegura123' } }, res)
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.cookiesEnviadas.nr_recordarme, undefined)
+  const acceso = jwt.decode(res.cookiesEnviadas.nr_sesion.valor)
+  assert.equal(acceso.persistente, false)
+  assert.ok(acceso.exp - ahoraUnix() <= DURACION_ACCESO)
+  const recuerdo = firmar({ id_usuario: usuario.id_usuario, jti: acceso.jti }, 'recuerdo', acceso.exp)
+  const reuso = crearRespuesta()
+  await ejecutarUsuarioActual({ cookies: { nr_recordarme: recuerdo } }, reuso)
+  assert.equal(reuso.statusCode, 401)
+})
+
+test('sesión persistente: un recuerdo anterior a una renovación no se puede usar fuera de la gracia', async () => {
+  const usuario = await crearUsuario()
+  const jti = randomUUID()
+  const expira = ahoraUnix() + DURACION_RECUERDO - 300
+  sesionesActivas.set(jti, { idUsuario: usuario.id_usuario, expiraUnix: expira })
+  const antiguo = firmar({ jti, id_usuario: usuario.id_usuario }, 'recuerdo', expira - INTERVALO_RENOVACION)
+  const res = crearRespuesta()
+  await ejecutarUsuarioActual({ cookies: { nr_recordarme: antiguo } }, res)
+  assert.equal(res.statusCode, 401)
+})
+
+test('sesión persistente: sin recuerdo no se extiende un JWT de acceso nuevo', async () => {
+  const usuario = await crearUsuario()
+  const jti = randomUUID()
+  sesionesActivas.set(jti, { idUsuario: usuario.id_usuario, expiraUnix: ahoraUnix() + DURACION_RECUERDO })
+  const acceso = firmar({ jti, id_usuario: usuario.id_usuario, rol: 'usuario' }, 'acceso', ahoraUnix() + 60, true)
+  const res = crearRespuesta()
+  await ejecutarUsuarioActual({ cookies: { nr_sesion: acceso } }, res)
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.cookiesEnviadas.nr_recordarme, undefined)
+  assert.equal(res.cookiesEnviadas.nr_sesion, undefined)
 })
